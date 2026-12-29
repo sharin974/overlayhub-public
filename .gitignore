@@ -1,0 +1,40 @@
+# Notes de travail privées
+CLAUDE.md
+.claude/
+
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+id_*
+*_deploy*
+
+# Données d'exécution (base, médias, état MediaMTX, sauvegardes)
+data/
+backups/
+*.sqlite
+*.sqlite-*
+*.db
+*.zip
+*.tar.gz
+*.log
+
+# Généré
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Éditeurs / système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Maquettes et suivi superpowers
+.superpowers/

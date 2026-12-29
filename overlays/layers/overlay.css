@@ -1,0 +1,893 @@
+/* Base commune : 1920×1080. Les couleurs viennent du thème de l'événement (panel → Thème). */
+:root {
+  --primary: #e5484d;
+  --secondary: #3b82f6;
+  --accent: var(--primary);
+  --bg: #0f1218;
+  --text: #ffffff;
+  --panel: #ffffff;
+  --panel-text: #111318;
+  --win: #30a46c;
+  --lose: #e5484d;
+  --highlight: #ffc53d;
+  --glow: .6;
+  --font: system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-body: var(--font);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  /* Marges de sécurité (thème → « Marges de sécurité ») : stream web par défaut */
+  --safe-x: 48px;
+  --safe-y: 40px;
+}
+/* Écran TV ou de salle : zone « titre » (90 % de l'image) */
+html[data-safe="tv"] { --safe-x: 96px; --safe-y: 54px; }
+html, body {
+  margin: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: transparent;
+  font-family: var(--font);
+}
+[hidden] { display: none !important; }
+#stage {
+  position: relative; width: 1920px; height: 1080px;
+  /* Zones posées par live.js (lib/layout.js) : bas réservé au bandeau, remontée au-dessus du quiz */
+  --bottom-inset: 0px; --quiz-lift: 0px;
+}
+/* Enveloppe d'un élément déplaçable (lib/kit.js) : couvre la scène, les calques gardent leur placement
+   absolu relatif à la scène 1920×1080 ; transform = position réglée dans le panel (aucune par défaut) */
+.pos { position: absolute; inset: 0; pointer-events: none; }
+/* Écrans : le bloc de contenu reste centré comme dans .screen */
+.screen > .pos { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+/* Calque « fantôme » : présent pour mesurer (placement des autres), jamais affiché ni animé */
+[data-ghost], [data-ghost] * { visibility: hidden !important; animation: none !important; transition: none !important; }
+
+/* Voyant de secours (?debug=1) */
+.debug-light {
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 100;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 16px; border-radius: 8px;
+  font: 700 22px system-ui, sans-serif; color: #fff; background: rgba(12, 14, 20, .85);
+}
+.debug-light::before { content: ''; width: 16px; height: 16px; border-radius: 50%; background: #e5484d; }
+.debug-light[data-state="ok"] { opacity: .6; font-size: 20px; }
+.debug-light[data-state="ok"]::before { background: #30a46c; }
+.debug-light[data-state="down"] { background: #b3261e; }
+.debug-light[data-state="down"]::before { background: #fff; }
+
+/* ---------- Rotation de logos (cadre, carrousel) ---------- */
+.rot { position: relative; perspective: 700px; }
+.rot > img {
+  position: absolute; inset: 0; margin: auto;
+  max-width: 100%; max-height: 100%; object-fit: contain;
+  opacity: 0;
+  backface-visibility: hidden;
+  transition: opacity 700ms ease, transform 800ms var(--ease);
+}
+.rot > img.is-active { opacity: 1; transform: none; }
+.rot[data-effect="flip-up"] > img { transform: rotateX(-90deg); }
+.rot[data-effect="flip-up"] > img.is-leaving { transform: rotateX(90deg); }
+.rot[data-effect="flip-down"] > img { transform: rotateX(90deg); }
+.rot[data-effect="flip-down"] > img.is-leaving { transform: rotateX(-90deg); }
+.rot[data-effect] > img.is-active { transform: none; }
+
+/* ---------- Cadre : logo | séparateur | partenaires ---------- */
+/* Fond dans ::before (opacité réglable --bug-bg), contenu au-dessus ; largeurs explicites animées (bug.js) */
+.layer-bug {
+  position: absolute;
+  top: max(var(--bug-m, 40px), var(--safe-y));
+  height: var(--bug-h, 96px);
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+  box-sizing: border-box;
+  border-radius: 20px;
+  overflow: hidden;
+  isolation: isolate;
+  opacity: 0;
+  transform: translateY(-20px);
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, calc(.3 * var(--bug-bg, 1))));
+  transition: opacity 450ms ease, transform 500ms var(--ease), width 650ms var(--ease);
+}
+.layer-bug::before {
+  content: '';
+  position: absolute; inset: 0; z-index: -1;
+  border-radius: inherit;
+  background: var(--panel);
+  opacity: var(--bug-bg, 1);
+  transition: opacity 300ms ease;
+}
+.layer-bug[data-pos="top-right"] { right: max(var(--bug-m, 40px), var(--safe-x)); }
+.layer-bug[data-pos="top-left"] { left: max(var(--bug-m, 40px), var(--safe-x)); }
+.layer-bug.is-visible { opacity: 1; transform: none; }
+.layer-bug.no-anim, .layer-bug.no-anim > * { transition: none !important; }
+
+.bug-logo, .bug-sponsors, .bug-sep { flex: none; transition: width 650ms var(--ease), margin 650ms var(--ease), opacity 450ms ease; }
+.bug-logo { width: var(--logo-w, 0px); height: 72%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.bug-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+/* Style de kit sans logo : nom du projet à la place */
+.bug-wordmark {
+  flex: none; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-family: var(--font); font-weight: 800; font-size: calc(var(--bug-h, 96px) * .34); line-height: 1.2;
+  color: var(--panel-text);
+}
+.bug-sep { width: 0; margin: 0; height: 58%; border-radius: 2px; background: var(--panel-text); opacity: 0; }
+.bug-sponsors { width: var(--sp-w, 0px); height: 72%; opacity: 0; }
+.layer-bug:not(.has-logo) .bug-logo { opacity: 0; }
+.layer-bug.has-sponsors .bug-sponsors { opacity: 1; }
+.layer-bug.is-split .bug-sep { width: 3px; margin: 0 28px; opacity: 1; }
+
+/* Style « métal » : couleur du cadre + reflets, brossage fin, biseau et reflet qui passe de temps en temps */
+.layer-bug[data-style="metal"]::before {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.08) 46%, rgba(0,0,0,.10) 54%, rgba(255,255,255,.18) 100%),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.035) 0 1px, rgba(255,255,255,.05) 1px 2px, rgba(0,0,0,0) 2px 4px),
+    linear-gradient(120deg, rgba(0,0,0,.14) 0%, rgba(255,255,255,.22) 28%, rgba(0,0,0,.06) 50%, rgba(255,255,255,.18) 72%, rgba(0,0,0,.16) 100%),
+    var(--panel);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -2px 4px rgba(0,0,0,.22),
+    inset 0 0 0 1px rgba(0,0,0,.18);
+}
+.layer-bug[data-style="metal"]::after {
+  content: '';
+  position: absolute; inset: -50% auto -50% 0; z-index: -1;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+  opacity: var(--bug-bg, 1);
+  transform: translateX(-140%) skewX(-20deg);
+  /* transform seul (composé par le GPU), plus de « left » animé */
+  animation: bug-sheen 9s ease-in-out infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+.layer-bug[data-style="metal"].is-split .bug-sep {
+  width: 4px;
+  background: linear-gradient(180deg, rgba(255,255,255,.6), var(--panel-text) 30%, var(--panel-text) 70%, rgba(255,255,255,.4));
+  box-shadow: 1px 0 0 rgba(255,255,255,.6);
+}
+/* De -40 % à 140 % de la largeur du cadre : le reflet fait 30 % du cadre, soit -140 % → 470 % de sa propre largeur */
+@keyframes bug-sheen { 0%, 70% { transform: translateX(-140%) skewX(-20deg); } 100% { transform: translateX(470%) skewX(-20deg); } }
+
+/* ---------- Horloge + EN DIRECT ---------- */
+.layer-clock {
+  position: absolute;
+  top: var(--clock-top, calc(var(--safe-y) + 8px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 30px;
+  font-weight: 700;
+  color: #fff;
+  opacity: 0;
+  transform: translateY(-16px);
+  transition: opacity 400ms ease, transform 400ms ease, top 500ms var(--ease);
+}
+.layer-clock[data-pos="top-left"] { left: var(--safe-x); }
+.layer-clock[data-pos="top-right"] { right: var(--safe-x); }
+.layer-clock.is-visible { opacity: 1; transform: none; }
+.clock-live, .clock-time {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 16px; border-radius: 8px;
+  background: rgba(12, 14, 20, .85);
+}
+.clock-live { background: var(--primary); letter-spacing: .04em; }
+.clock-live i { width: 14px; height: 14px; border-radius: 50%; background: #fff; animation: pulse 1.4s ease-in-out infinite; }
+.clock-time { font-variant-numeric: tabular-nums; }
+@keyframes pulse { 50% { opacity: .25; } }
+
+/* ---------- Partenaires hors cadre ---------- */
+.layer-sponsors { position: absolute; opacity: 0; transition: opacity 500ms ease, transform 500ms ease; }
+.layer-sponsors.is-visible { opacity: 1; transform: none; }
+.sponsors-label { font-size: 20px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--panel-text); opacity: .85; }
+.layer-sponsors[data-mode="carousel"] {
+  right: var(--safe-x); bottom: calc(var(--safe-y) + 8px + var(--quiz-lift)); width: 340px;
+  transition: opacity 500ms ease, transform 500ms ease, bottom 500ms var(--ease);
+  padding: 12px 20px; border-radius: 16px;
+  background: var(--panel); text-align: center;
+  transform: translateY(24px);
+}
+.layer-sponsors[data-mode="carousel"] .sponsors-viewport { height: 110px; }
+.layer-sponsors[data-mode="ticker"] {
+  left: 0; right: 0; bottom: var(--safe-y); height: 100px;
+  display: flex; align-items: center; gap: 24px; padding-left: calc(var(--safe-x) - 16px);
+  background: var(--panel);
+  transform: translateY(24px);
+}
+.layer-sponsors[data-mode="ticker"] .sponsors-viewport { flex: 1; overflow: hidden; height: 100%; }
+.sponsors-track { display: flex; align-items: center; height: 100%; width: max-content; }
+.sponsors-track img { height: 70px; max-width: 280px; object-fit: contain; margin-right: 80px; }
+.sponsors-track.is-running { animation: scroll linear infinite; will-change: transform; }
+@keyframes scroll { to { transform: translateX(-50%); } }
+
+/* ---------- Scores ---------- */
+.layer-score {
+  position: absolute;
+  top: var(--safe-y);
+  left: 50%;
+  transform: translate(-50%, -20px);
+  display: flex;
+  gap: 10px;
+  color: var(--text);
+  opacity: 0;
+  transition: opacity 450ms ease, transform 500ms var(--ease);
+}
+.layer-score.is-visible { opacity: 1; transform: translate(-50%, 0); }
+/* --score-list-top : 200 px, plus bas sous le carton d'épreuve affiché (live.js, lib/layout.js) */
+.layer-score[data-layout="list"] {
+  flex-direction: column; align-items: stretch; left: var(--safe-x); top: var(--score-list-top, 200px); transform: translateX(-20px);
+  transition: opacity 450ms ease, transform 500ms var(--ease), top 500ms var(--ease);
+}
+.layer-score[data-layout="list"].is-visible { transform: none; }
+.score-label {
+  align-self: center; font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em;
+  padding: 6px 14px; border-radius: 8px; background: var(--primary);
+}
+.layer-score[data-layout="versus"] .score-label { position: absolute; top: 100%; left: 50%; transform: translate(-50%, 8px); }
+.team {
+  display: flex; align-items: center; gap: 16px;
+  height: 76px; padding: 0 20px;
+  border-radius: 14px;
+  background: rgba(12, 14, 20, .88);
+  border-bottom: 5px solid var(--team);
+}
+.team--right { flex-direction: row-reverse; }
+.team-logo {
+  width: 56px; height: 56px; display: grid; place-items: center;
+  font-weight: 800; font-size: 20px; border-radius: 10px; background: var(--team); color: var(--team-text, #fff); overflow: hidden;
+}
+.team-logo:has(img) { background: transparent; }
+.team-logo img { width: 100%; height: 100%; object-fit: contain; }
+.team-name { font-size: 28px; font-weight: 700; white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+/* Face-à-face : compact pour tenir entre l'horloge et le cadre du logo */
+.layer-score[data-layout="versus"] .team { height: 68px; gap: 12px; padding: 0 16px; }
+.layer-score[data-layout="versus"] .team-logo { width: 48px; height: 48px; }
+.layer-score[data-layout="versus"] .team-name { font-size: 26px; max-width: 200px; }
+.layer-score[data-layout="versus"] .round { width: 28px; height: 28px; }
+.layer-score[data-layout="versus"] .team-rounds { gap: 6px; }
+.layer-score[data-layout="versus"] .team-points { min-width: 52px; font-size: 40px; }
+.layer-score[data-layout="versus"] .round--win::before, .layer-score[data-layout="versus"] .round--win::after,
+.layer-score[data-layout="versus"] .round--lose::before, .layer-score[data-layout="versus"] .round--lose::after { width: 30px; height: 7px; }
+.team-rounds { display: flex; gap: 8px; }
+.team-points {
+  min-width: 64px; text-align: center; font-size: 44px; font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.round { position: relative; width: 34px; height: 34px; display: grid; place-items: center; }
+.round img { width: 100%; height: 100%; object-fit: contain; }
+.round--empty { border: 3px solid rgba(255, 255, 255, .3); border-radius: 50%; box-sizing: border-box; }
+/* Croix par défaut (remplacées par les images victoire / défaite si elles sont définies) */
+.round--win:not(:has(img))::before, .round--win:not(:has(img))::after,
+.round--lose:not(:has(img))::before, .round--lose:not(:has(img))::after {
+  content: ''; position: absolute; width: 36px; height: 8px; border-radius: 4px;
+  background: var(--win); transform: rotate(45deg); box-shadow: 0 0 10px var(--win);
+}
+.round--win:not(:has(img))::after { transform: rotate(-45deg); }
+.round--lose:not(:has(img))::before, .round--lose:not(:has(img))::after { background: var(--lose); box-shadow: 0 0 10px var(--lose); }
+.round--lose:not(:has(img))::after { transform: rotate(-45deg); }
+/* Seul le marqueur qui vient d'être joué s'anime (scoreboard.js pose is-new) */
+.round.is-new { animation: pop 400ms var(--ease); }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } }
+/* Le chiffre qui change grossit un instant */
+.team-points.is-bump { animation: bump 450ms var(--ease); }
+@keyframes bump { from { transform: scale(1.18); } }
+
+/* ---------- Quiz ---------- */
+.layer-quiz {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-y) + 20px + var(--bottom-inset));
+  width: 1400px;
+  transform: translate(-50%, 30px);
+  opacity: 0;
+  transition: opacity 450ms ease, transform 500ms var(--ease), bottom 500ms var(--ease);
+  color: var(--text);
+}
+.layer-quiz.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.quiz-question {
+  padding: 26px 40px;
+  border-radius: 18px;
+  background: rgba(12, 14, 20, .92);
+  border-left: 10px solid var(--primary);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.quiz-question.is-in { opacity: 1; }
+/* Les réponses s'ouvrent sous la question : le bloc grandit, la question remonte */
+.quiz-answers {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 500ms var(--ease);
+}
+.layer-quiz.has-answers .quiz-answers { grid-template-rows: 1fr; }
+.quiz-grid {
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding-top: 0;
+  transition: padding-top 500ms var(--ease);
+}
+.layer-quiz.has-answers .quiz-grid { padding-top: 16px; }
+.quiz-answer {
+  display: flex; align-items: center; gap: 18px;
+  padding: 18px 26px;
+  border-radius: 14px;
+  background: rgba(12, 14, 20, .88);
+  font-size: 32px; font-weight: 600;
+  opacity: 0; transform: translateY(12px);
+  transition: opacity 400ms ease, transform 400ms var(--ease), background 400ms ease;
+}
+.quiz-answer.is-in { opacity: 1; transform: none; }
+.quiz-letter {
+  width: 52px; height: 52px; flex: none; display: grid; place-items: center;
+  border-radius: 50%; background: var(--primary); font-weight: 800;
+}
+.quiz-answer.is-correct { background: var(--win); transition-delay: 0s !important; }
+.quiz-answer.is-correct .quiz-letter { background: rgba(0, 0, 0, .25); }
+.quiz-answer.is-wrong { opacity: .35; transition-delay: 0s !important; }
+.layer-quiz[data-mode="cash"] .quiz-grid { grid-template-columns: 1fr; justify-items: center; }
+
+/* ---------- Lower thirds : le gabarit se place lui-même ---------- */
+/* Remonte au-dessus du bandeau et du quiz (live.js) ; le gabarit garde sa position propre */
+.layer-lower {
+  position: absolute; inset: 0;
+  transform: translateY(calc(-1 * (var(--bottom-inset) + var(--quiz-lift))));
+  transition: transform 500ms var(--ease);
+}
+
+/* ---------- Écrans plein cadre (intro / pause / fin) ---------- */
+.screen {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: var(--text);
+  text-align: center;
+  background:
+    radial-gradient(1100px 700px at 15% 10%, color-mix(in srgb, var(--primary) 22%, transparent), transparent 60%),
+    radial-gradient(1000px 700px at 85% 90%, color-mix(in srgb, var(--secondary) 22%, transparent), transparent 60%),
+    var(--bg);
+  overflow: hidden;
+}
+.screen-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.screen-bg video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.screen-ring {
+  position: absolute; left: 50%; top: 50%; width: 900px; height: 900px; margin: -450px 0 0 -450px;
+  border-radius: 50%; border: 3px dotted color-mix(in srgb, var(--primary) 45%, transparent);
+  animation: spin 60s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.screen-content { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 0 120px; }
+.screen-logo { max-width: 900px; max-height: 420px; filter: drop-shadow(0 12px 30px rgba(0, 0, 0, .35)); animation: float 7s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-12px); } }
+.screen-eyebrow {
+  display: flex; align-items: center; gap: 14px;
+  font-size: 24px; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: var(--primary);
+}
+.screen-eyebrow::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); animation: pulse 1.6s ease-in-out infinite; }
+.screen-title { margin: 0; font-size: 84px; font-weight: 800; line-height: 1.05; }
+.screen-subtitle { margin: 0; font-size: 30px; opacity: .8; max-width: 1300px; }
+.screen-countdown { display: flex; gap: 22px; margin-top: 18px; }
+.cd-unit { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.cd-num {
+  min-width: 150px; padding: 14px 10px; border-radius: 20px;
+  background: var(--countdown, #fff); color: var(--countdown-text, #111318);
+  font-size: 88px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums;
+  box-shadow: 8px 8px 0 var(--primary);
+}
+.cd-lbl { font-size: 20px; letter-spacing: .2em; text-transform: uppercase; opacity: .85; }
+.cd-sep { font-size: 70px; font-weight: 800; color: var(--primary); margin-top: 10px; }
+.screen-done { font-size: 40px; font-weight: 700; color: var(--primary); }
+.screen-sponsors {
+  position: absolute; left: 50%; bottom: calc(var(--safe-y) + 8px); transform: translateX(-50%); z-index: 2;
+  display: flex; gap: 56px; align-items: center;
+}
+/* Logos sans cadre : tout en blanc (lisible sur fond sombre) ou couleurs d'origine */
+.screen-sponsors img { height: 80px; width: 220px; object-fit: contain; }
+.screen-sponsors[data-style="white"] img { filter: brightness(0) invert(1); opacity: .9; }
+.screen-sponsors[data-style="color"] img { filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .35)); }
+.screen-sponsors[data-style="frame"] { gap: 24px; }
+.screen-sponsors[data-style="frame"] img {
+  height: 90px; padding: 12px 20px; box-sizing: border-box; border-radius: 16px; background: var(--panel);
+}
+
+/* ---------- Appel à l'action (« Suivez-nous ») ---------- */
+.layer-cta {
+  position: absolute; bottom: calc(var(--safe-y) + 8px + var(--bottom-inset) + var(--quiz-lift)); left: var(--safe-x);
+  transform: translateY(calc(160% + var(--bottom-inset) + var(--quiz-lift)));
+  transition: transform 700ms var(--ease), bottom 500ms var(--ease);
+}
+.layer-cta[data-pos="bottom-right"] { left: auto; right: var(--safe-x); }
+.layer-cta.is-visible { transform: none; }
+.cta-card {
+  position: relative; height: 96px; min-width: 520px;
+  border-radius: 18px; overflow: hidden;
+  background: rgba(12, 14, 20, .92);
+  border-left: 8px solid var(--primary);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .35);
+  perspective: 800px;
+}
+.cta-slide {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; gap: 20px; padding: 0 30px 0 14px;
+  color: var(--text);
+  opacity: 0; transform: rotateX(-90deg); transform-origin: center bottom;
+  transition: opacity 450ms ease, transform 600ms var(--ease);
+}
+.cta-slide.is-active { opacity: 1; transform: none; }
+.cta-slide.is-leaving { opacity: 0; transform: rotateX(90deg); transform-origin: center top; }
+/* Largeur : la plus longue chaîne fixe la carte (la diapo active reste dans le flux) */
+.cta-card:has(.cta-slide.is-active) .cta-slide.is-active { position: relative; height: 100%; }
+.cta-icon {
+  flex: none; width: 68px; height: 68px; border-radius: 14px;
+  display: grid; place-items: center;
+}
+.cta-icon svg { width: 42px; height: 42px; }
+.cta-text { display: grid; gap: 2px; white-space: nowrap; }
+.cta-line { font-size: 22px; font-weight: 500; opacity: .85; }
+.cta-line strong { font-weight: 800; opacity: 1; }
+.cta-handle { font-size: 32px; font-weight: 800; letter-spacing: .01em; }
+.cta-icon { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .14); }
+
+/* ---------- Jeux IRL et talkshow : cartons, chrono, annonce, classement, question du public ---------- */
+/* Cartons : cadre var(--panel), texte var(--panel-text), accent var(--primary). Positions par défaut
+   (les styles de kit et les positions réglées les remplacent) ; entrée / sortie : opacity et transform. */
+.layer-challenge, .layer-topic, .layer-timer, .layer-audience {
+  position: absolute;
+  box-sizing: border-box;
+  color: var(--panel-text);
+  background: var(--panel);
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .3);
+  opacity: 0;
+  transition: opacity 400ms ease, transform 450ms var(--ease);
+}
+/* Carton d'épreuve et de sujet : en haut à gauche, sous l'horloge ou le cadre logo
+   (--left-top : leftColumnTop de lib/layout.js ; par défaut horloge en haut à gauche, safe-y + 8 + 72) */
+.layer-challenge, .layer-topic {
+  left: var(--safe-x);
+  top: var(--left-top, calc(var(--safe-y) + 80px));
+  max-width: 620px;
+  padding: 12px 22px 14px 20px;
+  border-left: 8px solid var(--primary);
+  transform: translateX(-24px);
+}
+.layer-challenge.is-visible, .layer-topic.is-visible { opacity: 1; transform: none; }
+.challenge-label, .topic-label, .audience-label {
+  font-family: var(--font-body);
+  font-size: 18px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--primary);
+}
+.challenge-name, .topic-text {
+  font-size: 34px; font-weight: 800; line-height: 1.15;
+  overflow: hidden; text-overflow: ellipsis;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+
+/* Chrono : en haut au centre, sous les scores (et leur intitulé) */
+.layer-timer {
+  left: 50%;
+  top: calc(var(--safe-y) + 128px);
+  min-width: 180px;
+  padding: 6px 26px 8px;
+  text-align: center;
+  transform: translate(-50%, -16px);
+}
+.layer-timer.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.timer-label { font-family: var(--font-body); font-size: 18px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.timer-digits { font-size: 56px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.layer-timer.is-done .timer-digits { color: var(--primary); }
+
+/* Question du public : en bas au centre, au-dessus des lower thirds */
+.layer-audience {
+  left: 50%;
+  bottom: calc(var(--safe-y) + 280px + var(--bottom-inset) + var(--quiz-lift));
+  width: max-content; max-width: 1100px;
+  padding: 18px 32px 20px;
+  border-top: 6px solid var(--primary);
+  transform: translate(-50%, 24px);
+  transition: opacity 400ms ease, transform 450ms var(--ease), bottom 500ms var(--ease);
+}
+.layer-audience.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.audience-text {
+  font-size: 36px; font-weight: 700; line-height: 1.25; margin-top: 4px;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+}
+.audience-author { font-family: var(--font-body); font-size: 22px; font-weight: 600; opacity: .7; margin-top: 8px; text-align: right; }
+
+/* Annonce plein écran : au-dessus de tout, fondu et légère montée (400 ms) */
+.layer-announce {
+  position: absolute; inset: 0; z-index: 21;
+  display: grid; place-items: center;
+  background: var(--bg);
+  color: var(--text);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.layer-announce.is-see-through { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+.layer-announce.is-in { opacity: 1; }
+.announce-content {
+  display: flex; flex-direction: column; align-items: center; gap: 24px;
+  max-width: 1600px;
+  transform: translateY(28px);
+  transition: transform 400ms var(--ease);
+}
+.layer-announce.is-in .announce-content { transform: none; }
+.layer-announce.is-out .announce-content { transform: translateY(-28px); }
+.announce-number { font-family: var(--font-body); font-size: 48px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
+.announce-name { font-size: 150px; font-weight: 900; line-height: 1; overflow-wrap: anywhere; }
+.announce-points {
+  font-size: 42px; font-weight: 800;
+  padding: 10px 28px; border-radius: 999px;
+  background: var(--primary); color: var(--primary-text, #fff); /* noir ou blanc selon l'accent (announce.js) */
+}
+
+/* Classement plein écran : au-dessus des calques (sous l'annonce) */
+.layer-ranking {
+  position: absolute; inset: 0; z-index: 20;
+  display: grid; place-items: center;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.layer-ranking.is-visible { opacity: 1; }
+.ranking-panel {
+  width: 1100px; box-sizing: border-box;
+  padding: 36px 44px 40px;
+  border-radius: 22px;
+  background: var(--panel); color: var(--panel-text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .4);
+  transform: translateY(28px);
+  transition: transform 450ms var(--ease);
+}
+.layer-ranking.is-visible .ranking-panel { transform: none; }
+.ranking-title { font-size: 52px; font-weight: 900; text-align: center; margin-bottom: 24px; }
+.ranking-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ranking-row {
+  display: flex; align-items: center; gap: 20px;
+  height: 84px; padding: 0 24px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel-text) 6%, transparent);
+  border-left: 8px solid var(--team);
+}
+.ranking-rank { width: 48px; font-size: 40px; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; color: var(--primary); }
+.ranking-logo {
+  width: 60px; height: 60px; flex: none; display: grid; place-items: center;
+  border-radius: 12px; background: var(--team); color: var(--team-text, #fff);
+  font-weight: 800; font-size: 20px; overflow: hidden;
+}
+.ranking-logo:has(img) { background: transparent; }
+.ranking-logo img { width: 100%; height: 100%; object-fit: contain; }
+.ranking-name { flex: 1; min-width: 0; font-size: 36px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ranking-value { display: flex; align-items: baseline; gap: 8px; }
+.ranking-value strong { font-size: 48px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.ranking-value span { font-family: var(--font-body); font-size: 22px; font-weight: 700; opacity: .7; }
+/* Beaucoup de lignes (ranking.js, data-density) : lignes compactes au-delà de 8, deux colonnes au-delà de 14,
+   pour tenir dans 1080 px. Ces règles passent devant celles des styles (sélecteur plus précis) ;
+   les formes (arrondis, coupes) restent celles du style. */
+.layer-ranking[data-density] .ranking-panel { padding: 28px 40px 32px; }
+.layer-ranking[data-density] .ranking-title { font-size: 40px; margin-bottom: 16px; }
+.layer-ranking[data-density] .ranking-list { gap: 6px; }
+.layer-ranking[data-density] .ranking-row { height: 50px; gap: 14px; padding: 0 18px; }
+.layer-ranking[data-density] .ranking-rank { width: 40px; font-size: 28px; }
+.layer-ranking[data-density] .ranking-logo { width: 38px; height: 38px; font-size: 14px; }
+.layer-ranking[data-density] .ranking-name { font-size: 26px; }
+.layer-ranking[data-density] .ranking-value strong { font-size: 32px; }
+.layer-ranking[data-density] .ranking-value span { font-size: 16px; }
+.layer-ranking[data-density="columns"] .ranking-panel { width: 1680px; }
+.layer-ranking[data-density="columns"] .ranking-list {
+  grid-auto-flow: column; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--rows), auto); column-gap: 24px;
+}
+
+/* ---------- Écrans : éléments communs aux deux styles ---------- */
+.screen-title > span { display: block; }
+.screen-title .title-b { color: var(--primary); }
+.screen-subtitle { font-family: var(--font-body); }
+.screen-rule { width: 620px; height: 2px; margin-top: 8px; background: linear-gradient(90deg, transparent, var(--primary), transparent); }
+.screen-teams { display: flex; align-items: center; justify-content: center; gap: 28px; font-size: 40px; font-weight: 800; text-transform: uppercase; }
+.st-team { color: var(--team); }
+.st-team.st-dark { color: var(--text); text-decoration: underline 5px var(--team); text-underline-offset: 10px; }
+.st-num { margin-left: .4em; font-variant-numeric: tabular-nums; }
+.st-vs { color: var(--highlight); font-size: .7em; letter-spacing: .15em; }
+.st-sep { opacity: .5; }
+.screen-teams[data-mode="intro"] .st-team { color: var(--text); }
+.screen-teams[data-mode="final"] { gap: 16px; text-transform: none; }
+.screen-teams[data-mode="final"] .st-final { font-weight: 600; opacity: .7; }
+.screen-teams[data-mode="final"] .st-num { margin: 0; }
+.screen-teams[data-mode="final"] .st-and { opacity: .7; font-weight: 600; }
+.screen.is-result .screen-eyebrow { color: var(--highlight); }
+.screen-fx, .screen-scan, .score-vs { display: none; }
+
+/* =====================================================================
+   Style « Néon arcade » (panel → Thème → Style) : html[data-style="neon"]
+   Halos réglables (--glow 0-1), coins carrés « pixel », fond animé des écrans en CSS seul.
+   ===================================================================== */
+html[data-style="neon"] {
+  --g: var(--glow);
+  --line: color-mix(in srgb, var(--secondary) 24%, transparent);
+  --card: color-mix(in srgb, var(--panel) 93%, transparent);
+}
+
+/* ---------- Écrans intro / pause / fin ---------- */
+html[data-style="neon"] .screen {
+  background: radial-gradient(1400px 600px at 50% 115%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 70%), var(--bg);
+}
+html[data-style="neon"] .screen-ring { display: none; }
+html[data-style="neon"] .screen-fx { display: block; position: absolute; inset: 0; overflow: hidden; }
+
+/* Quadrillage qui dérive lentement (déplacement d'une case, en boucle) */
+.fx-grid {
+  position: absolute; inset: -60px;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--secondary) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--secondary) 9%, transparent) 1px, transparent 1px);
+  background-size: 60px 60px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 30%, transparent 100%);
+  animation: fx-drift 14s linear infinite;
+}
+@keyframes fx-drift { to { transform: translate(60px, 60px); } }
+
+/* Sol quadrillé en perspective qui avance vers la caméra */
+.fx-floor {
+  position: absolute; left: -50%; width: 200%; bottom: -2%; height: 46%;
+  overflow: hidden;
+  transform: perspective(520px) rotateX(64deg);
+  transform-origin: 50% 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 55%);
+  mask-image: linear-gradient(to bottom, transparent, #000 55%);
+  opacity: .55;
+}
+.fx-floor::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -90px; bottom: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--primary) 70%, transparent) 2px, transparent 2px),
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 55%, transparent) 2px, transparent 2px);
+  background-size: 90px 90px;
+  animation: fx-floor 1.6s linear infinite;
+}
+@keyframes fx-floor { to { transform: translateY(90px); } }
+
+/* Deux halos qui se promènent */
+.fx-glow { position: absolute; width: 1100px; height: 1100px; border-radius: 50%; }
+.fx-glow--a {
+  left: -300px; top: -400px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--secondary) 22%, transparent), transparent 62%);
+  animation: fx-wander-a 22s ease-in-out infinite alternate;
+}
+.fx-glow--b {
+  right: -300px; bottom: -450px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--primary) 24%, transparent), transparent 62%);
+  animation: fx-wander-b 26s ease-in-out infinite alternate;
+}
+@keyframes fx-wander-a { to { transform: translate(520px, 260px); } }
+@keyframes fx-wander-b { to { transform: translate(-560px, -200px); } }
+
+/* Pixels qui montent */
+.fx-pixels i {
+  position: absolute; bottom: -12px;
+  background: var(--c);
+  box-shadow: 0 0 calc(6px * var(--g)) var(--c);
+  opacity: 0;
+  animation-name: fx-rise; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+@keyframes fx-rise {
+  0% { transform: translateY(0); opacity: 0; }
+  12% { opacity: .85; }
+  75% { opacity: .5; }
+  100% { transform: translateY(-1120px); opacity: 0; }
+}
+
+/* Lignes de balayage + bande lumineuse qui descend */
+html[data-style="neon"] .screen-scan {
+  display: block; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .09) 0 1px, transparent 1px 3px);
+}
+html[data-style="neon"] .screen-scan::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 180px;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--secondary) 5%, transparent), transparent);
+  animation: fx-sweep 8s linear infinite;
+}
+@keyframes fx-sweep { from { transform: translateY(-200px); } to { transform: translateY(1100px); } }
+
+/* Textes des écrans */
+html[data-style="neon"] .screen-content { gap: 14px; }
+html[data-style="neon"] .screen-eyebrow {
+  font-family: var(--font); font-size: 22px; font-weight: 600; letter-spacing: .55em; color: var(--secondary);
+  text-shadow: 0 0 calc(14px * var(--g)) color-mix(in srgb, var(--secondary) 70%, transparent);
+}
+html[data-style="neon"] .screen-eyebrow::before { width: 10px; height: 10px; border-radius: 0; background: currentColor; box-shadow: 0 0 calc(12px * var(--g)) currentColor; }
+html[data-style="neon"] .screen-title {
+  font-family: var(--font); font-weight: 900; font-size: 150px; line-height: 1.02;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--text);
+}
+html[data-style="neon"] .screen-title[data-size="m"] { font-size: 116px; }
+html[data-style="neon"] .screen-title[data-size="l"] { font-size: 84px; }
+html[data-style="neon"] .screen-title .title-a {
+  text-shadow:
+    0 0 calc(6px + 10px * var(--g)) color-mix(in srgb, var(--team, var(--secondary)) 75%, transparent),
+    0 0 calc(46px * var(--g)) color-mix(in srgb, var(--team, var(--secondary)) 45%, transparent);
+}
+html[data-style="neon"] .screen.is-result .screen-title:not([style*="--team"]) .title-a {
+  text-shadow:
+    0 0 calc(6px + 10px * var(--g)) color-mix(in srgb, var(--highlight) 80%, transparent),
+    0 0 calc(46px * var(--g)) color-mix(in srgb, var(--highlight) 50%, transparent);
+}
+html[data-style="neon"] .screen-title .title-b {
+  color: var(--primary);
+  text-shadow:
+    0 0 calc(6px + 10px * var(--g)) color-mix(in srgb, var(--primary) 80%, transparent),
+    0 0 calc(46px * var(--g)) color-mix(in srgb, var(--primary) 50%, transparent);
+}
+html[data-style="neon"] .screen-subtitle { font-size: 30px; font-weight: 500; letter-spacing: .02em; opacity: .8; }
+html[data-style="neon"] .screen-rule {
+  width: 680px; height: 2px; margin: 10px 0 6px;
+  background: linear-gradient(90deg, transparent, var(--line) 15%, var(--secondary) 40%, var(--primary) 60%, var(--line) 85%, transparent);
+  box-shadow: 0 0 calc(12px * var(--g)) color-mix(in srgb, var(--secondary) 40%, transparent);
+}
+html[data-style="neon"] .screen-teams { font-family: var(--font); font-size: 38px; font-weight: 800; letter-spacing: .03em; }
+html[data-style="neon"] .st-team { text-shadow: 0 0 calc(16px * var(--g)) color-mix(in srgb, var(--team) 65%, transparent); }
+html[data-style="neon"] .screen-teams[data-mode="intro"] .st-team { text-shadow: 0 0 calc(10px * var(--g)) rgba(255, 255, 255, .25); }
+html[data-style="neon"] .st-vs { text-shadow: 0 0 calc(14px * var(--g)) color-mix(in srgb, var(--highlight) 70%, transparent); }
+html[data-style="neon"] .st-sep { color: var(--secondary); opacity: .6; transform: skewX(-12deg); font-size: .6em; }
+html[data-style="neon"] .screen-teams[data-mode="final"] { font-size: 44px; }
+html[data-style="neon"] .screen-teams[data-mode="final"] .st-final,
+html[data-style="neon"] .screen-teams[data-mode="final"] .st-and { font-family: var(--font-body); color: var(--secondary); opacity: .75; }
+html[data-style="neon"] .screen-teams[data-mode="final"] .st-num {
+  color: var(--text); text-shadow: 0 0 calc(14px * var(--g)) color-mix(in srgb, var(--team) 80%, transparent);
+}
+html[data-style="neon"] .cd-num {
+  font-family: var(--font); font-weight: 800; font-size: 80px;
+  border-radius: 6px; border: 2px solid color-mix(in srgb, var(--secondary) 60%, transparent);
+  background: color-mix(in srgb, var(--countdown) 88%, transparent);
+  box-shadow: 0 0 calc(26px * var(--g)) color-mix(in srgb, var(--secondary) 40%, transparent), 6px 6px 0 color-mix(in srgb, var(--primary) 75%, transparent);
+  text-shadow: 0 0 calc(14px * var(--g)) color-mix(in srgb, var(--countdown-text) 70%, transparent);
+}
+html[data-style="neon"] .cd-lbl { font-family: var(--font-body); font-weight: 600; letter-spacing: .35em; }
+html[data-style="neon"] .cd-sep, html[data-style="neon"] .screen-done {
+  font-family: var(--font); text-shadow: 0 0 calc(16px * var(--g)) color-mix(in srgb, var(--primary) 70%, transparent);
+}
+html[data-style="neon"] .screen-done { letter-spacing: .12em; text-transform: uppercase; font-size: 34px; }
+html[data-style="neon"] .screen-sponsors[data-style="frame"] img { border-radius: 8px; border: 1px solid var(--line); }
+
+/* ---------- Habillage du direct ---------- */
+/* Cadre logo / partenaires : trait fin lumineux à la place du métal */
+html[data-style="neon"] .layer-bug { border-radius: 12px; }
+html[data-style="neon"] .layer-bug::before,
+html[data-style="neon"] .layer-bug[data-style="metal"]::before {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+html[data-style="neon"] .layer-bug[data-style="metal"]::after {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--secondary) 22%, transparent), transparent);
+}
+html[data-style="neon"] .layer-bug.is-split .bug-sep {
+  width: 2px; background: var(--secondary); box-shadow: 0 0 calc(10px * var(--g)) var(--secondary);
+}
+
+/* Horloge / EN DIRECT */
+html[data-style="neon"] .layer-clock { font-family: var(--font); font-size: 24px; letter-spacing: .08em; }
+html[data-style="neon"] .clock-live, html[data-style="neon"] .clock-time { border-radius: 6px; }
+html[data-style="neon"] .clock-live { box-shadow: 0 0 calc(22px * var(--g)) color-mix(in srgb, var(--primary) 60%, transparent); letter-spacing: .14em; }
+html[data-style="neon"] .clock-live i { border-radius: 1px; width: 12px; height: 12px; }
+html[data-style="neon"] .clock-time { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); }
+
+/* Partenaires hors cadre */
+html[data-style="neon"] .layer-sponsors[data-mode="carousel"] { border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); }
+html[data-style="neon"] .layer-sponsors[data-mode="ticker"] { box-shadow: inset 0 1px 0 var(--line), 0 -1px calc(16px * var(--g)) color-mix(in srgb, var(--secondary) 20%, transparent); }
+html[data-style="neon"] .sponsors-label { font-family: var(--font); letter-spacing: .2em; }
+
+/* Scores : une barre, trait lumineux par équipe, « VS » au centre */
+html[data-style="neon"] .layer-score { font-family: var(--font); }
+html[data-style="neon"] .layer-score[data-layout="versus"] {
+  gap: 0; align-items: stretch;
+  border-radius: 14px; background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line), 0 0 calc(34px * var(--g)) color-mix(in srgb, var(--secondary) 14%, transparent), 0 14px 30px rgba(0, 0, 0, .4);
+}
+html[data-style="neon"] .layer-score[data-layout="versus"] .score-label { display: none; }
+html[data-style="neon"] .layer-score[data-layout="versus"] .team {
+  height: 72px; gap: 12px; padding: 0 16px;
+  background: none; border: 0; border-radius: 0;
+}
+html[data-style="neon"] .team::before {
+  content: ''; flex: none; width: 8px; height: 40px; border-radius: 4px;
+  background: var(--team); box-shadow: 0 0 calc(16px * var(--g)) var(--team);
+}
+html[data-style="neon"] .team-logo:not(:has(img)) { display: none; }
+html[data-style="neon"] .team-name { flex: 1; font-size: 22px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; max-width: 240px; }
+html[data-style="neon"] .layer-score[data-layout="versus"] .team-name { font-size: 20px; max-width: 190px; }
+html[data-style="neon"] .layer-score[data-layout="versus"] .team--right .team-name { text-align: right; }
+html[data-style="neon"] .team-points,
+html[data-style="neon"] .layer-score[data-layout="versus"] .team-points {
+  min-width: 46px; height: 46px; padding: 0 6px; box-sizing: border-box;
+  display: grid; place-items: center;
+  border-radius: 6px; background: var(--team); color: var(--team-text, var(--bg)); /* noir ou blanc selon la couleur (scoreboard.js) */
+  font-size: 26px; font-weight: 900;
+  box-shadow: 0 0 calc(18px * var(--g)) color-mix(in srgb, var(--team) 70%, transparent);
+}
+html[data-style="neon"] .round--empty { border-radius: 4px; border-color: color-mix(in srgb, var(--text) 22%, transparent); }
+html[data-style="neon"] .layer-score[data-layout="versus"] .score-vs {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 0 24px; min-width: 70px;
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+}
+.score-vs strong {
+  font-size: 28px; font-weight: 900; color: var(--highlight); letter-spacing: .08em;
+  text-shadow: 0 0 calc(16px * var(--g)) color-mix(in srgb, var(--highlight) 70%, transparent);
+}
+.score-vs span { font-family: var(--font-body); font-size: 20px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .85; white-space: nowrap; }
+html[data-style="neon"] .layer-score[data-layout="list"] .team {
+  background: var(--card); border: 0; border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* Quiz */
+html[data-style="neon"] .quiz-question {
+  font-family: var(--font); font-size: 34px; letter-spacing: .02em;
+  border-radius: 10px; background: var(--card);
+  border-left: 6px solid var(--primary);
+  box-shadow: inset 0 0 0 1px var(--line), 0 0 calc(30px * var(--g)) color-mix(in srgb, var(--primary) 22%, transparent);
+}
+html[data-style="neon"] .quiz-answer {
+  font-family: var(--font-body); font-size: 34px; border-radius: 10px;
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--line);
+}
+html[data-style="neon"] .quiz-letter {
+  font-family: var(--font); border-radius: 6px;
+  background: transparent; border: 2px solid var(--secondary); color: var(--secondary);
+  text-shadow: 0 0 calc(10px * var(--g)) var(--secondary);
+  box-shadow: 0 0 calc(12px * var(--g)) color-mix(in srgb, var(--secondary) 50%, transparent);
+}
+html[data-style="neon"] .quiz-answer.is-correct {
+  background: color-mix(in srgb, var(--win) 22%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--win), 0 0 calc(34px * var(--g)) color-mix(in srgb, var(--win) 55%, transparent);
+}
+html[data-style="neon"] .quiz-answer.is-correct .quiz-letter { background: transparent; border-color: var(--win); color: var(--win); }
+
+/* Appel à l'action */
+html[data-style="neon"] .cta-card {
+  border-radius: 12px; background: var(--card); border-left: 6px solid var(--primary);
+  box-shadow: inset 0 0 0 1px var(--line), 0 0 calc(28px * var(--g)) color-mix(in srgb, var(--primary) 22%, transparent), 0 14px 34px rgba(0, 0, 0, .35);
+}
+html[data-style="neon"] .cta-line { font-family: var(--font-body); font-size: 24px; }
+html[data-style="neon"] .cta-handle { font-family: var(--font); font-size: 28px; letter-spacing: .03em; }
+
+/* Lower third « default » */
+html[data-style="neon"] .lt-default__text { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+html[data-style="neon"] .lt-default__title { font-size: 38px; letter-spacing: .03em; }
+html[data-style="neon"] .lt-default__subtitle, html[data-style="neon"] .lt-default__social { font-family: var(--font-body); }
+html[data-style="neon"] .lt-default__bar { box-shadow: 0 0 calc(16px * var(--g)) var(--accent); }
+html[data-style="neon"] .lt-default__net { border-radius: 4px; }
+
+/* =====================================================================
+   Animations continues (thème → « Animations ») : html[data-motion]
+   Les entrées / sorties restent (elles ont un sens) ; seules les boucles infinies sont coupées.
+   ===================================================================== */
+/* Calques animés en continu : promus sur leur propre couche GPU */
+.fx-grid, .fx-glow, .fx-floor::before, .fx-pixels i, html[data-style="neon"] .screen-scan::after { will-change: transform; }
+
+/* Réduites : fond néon allégé (pas de pixels, de sol qui défile ni de balayage), reflet du cadre et pulsations conservés */
+html[data-motion="reduced"] .fx-pixels,
+html[data-motion="reduced"] .screen-scan::after { display: none; }
+html[data-motion="reduced"] .fx-floor::before,
+html[data-motion="reduced"] .fx-glow,
+html[data-motion="reduced"] .screen-ring { animation: none; will-change: auto; }
+
+/* Aucune : plus aucune boucle (le bandeau des partenaires défile toujours : c'est son contenu) */
+html[data-motion="none"] .fx-pixels,
+html[data-motion="none"] .screen-scan::after,
+html[data-motion="none"] .layer-bug[data-style="metal"]::after { display: none; }
+html[data-motion="none"] .fx-grid,
+html[data-motion="none"] .fx-floor::before,
+html[data-motion="none"] .fx-glow,
+html[data-motion="none"] .screen-ring,
+html[data-motion="none"] .screen-logo,
+html[data-motion="none"] .clock-live i,
+html[data-motion="none"] .screen-eyebrow::before { animation: none; will-change: auto; }

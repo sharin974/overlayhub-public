@@ -1,0 +1,63 @@
+/* Jetons de couleur du panel (maquette validée). Deux jeux : jour et nuit.
+   Sans attribut data-theme (script de thème non chargé) : jour, ou nuit si l'appareil est en sombre.
+   Ajustements pour le contraste WCAG (maquette entre parenthèses) :
+   jour --line-strong (#8a93a0) et --warn (#a15c00) ; nuit --line-strong (#6b7480) et --live (#e5484d).
+   Contrastes vérifiés par tests/ui/panel-tokens.test.mjs. */
+
+:root,
+:root[data-theme="day"] {
+  color-scheme: light;
+  --bg: #eceef1;
+  --surface: #f7f8fa;
+  --surface-2: #e3e6ea;
+  --line: #cfd4db;
+  --line-strong: #7f8895;  /* bordures de contrôles : ≥ 3:1 */
+  --text: #1b1f24;
+  --muted: #525b67;
+  --accent: #4338ca;
+  --on-accent: #ffffff;
+  --accent-soft: #e0e1f7;
+  --live: #c4262e;         /* réservé à « À l'antenne » / « EN DIRECT » */
+  --on-live: #ffffff;
+  --ok: #1d7a4a;
+  --warn: #995700;         /* erreurs et manches perdues */
+}
+
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #1f2329;
+  --surface: #272c33;
+  --surface-2: #30363e;
+  --line: #3a414b;
+  --line-strong: #6e7783;
+  --text: #e7eaee;
+  --muted: #a3abb6;
+  --accent: #8b8ff5;
+  --on-accent: #14161a;
+  --accent-soft: #33355a;
+  --live: #d63c41;
+  --on-live: #ffffff;
+  --ok: #4cc38a;
+  --warn: #f0a330;
+}
+
+/* Copie du jeu nuit (le test vérifie qu'elle reste identique) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #1f2329;
+    --surface: #272c33;
+    --surface-2: #30363e;
+    --line: #3a414b;
+    --line-strong: #6e7783;
+    --text: #e7eaee;
+    --muted: #a3abb6;
+    --accent: #8b8ff5;
+    --on-accent: #14161a;
+    --accent-soft: #33355a;
+    --live: #d63c41;
+    --on-live: #ffffff;
+    --ok: #4cc38a;
+    --warn: #f0a330;
+  }
+}

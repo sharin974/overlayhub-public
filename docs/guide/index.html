@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Guide d'installation — OverlayHub</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+<header class="entete">
+  <div class="entete-contenu">
+    <p class="marque">Overlay<span>Hub</span></p>
+    <h1>Guide d'installation</h1>
+    <p>Installer OverlayHub sur un ordinateur sous Debian, Windows ou macOS, puis afficher son premier habillage dans vMix.
+      Aucune connaissance en informatique n'est nécessaire : il suffit de suivre les étapes dans l'ordre et de copier les commandes.</p>
+  </div>
+</header>
+
+<div class="page">
+  <nav class="sommaire" aria-labelledby="sommaire-titre">
+    <h2 id="sommaire-titre">Sommaire</h2>
+    <ul>
+      <li><a href="#presentation">Présentation</a></li>
+      <li><a href="#avant">Avant de commencer</a></li>
+    </ul>
+    <p class="groupe">Installer (un seul parcours)</p>
+    <ul>
+      <li><a href="#debian">Parcours Debian</a></li>
+      <li><a href="#windows">Parcours Windows</a></li>
+      <li><a href="#macos">Parcours macOS</a></li>
+    </ul>
+    <p class="groupe">Utiliser</p>
+    <ul>
+      <li><a href="#demarrage">Premier démarrage</a></li>
+      <li><a href="#projet">Premier projet</a></li>
+      <li><a href="#vmix">Afficher l'habillage dans vMix</a></li>
+      <li><a href="#companion">Piloter avec un Stream Deck</a></li>
+      <li><a href="#telephone">Piloter depuis un téléphone</a></li>
+    </ul>
+    <p class="groupe">Entretenir</p>
+    <ul>
+      <li><a href="#mise-a-jour">Mettre à jour</a></li>
+      <li><a href="#sauvegarde">Sauvegarder</a></li>
+      <li><a href="#depannage">Dépannage</a></li>
+      <li><a href="#desinstaller">Désinstaller</a></li>
+    </ul>
+  </nav>
+
+  <main id="contenu">
+
+    <!-- ================================================================== -->
+    <section id="presentation" aria-labelledby="presentation-titre">
+      <h2 id="presentation-titre">Présentation</h2>
+      <p>OverlayHub fabrique l'<strong>habillage</strong> d'une émission en direct : logo, bandeaux avec le nom des invités
+        (les « lower thirds »), partenaires, scores, chrono, quiz, écrans d'attente… Ces éléments s'affichent dans
+        <strong>vMix</strong>, le logiciel de réalisation, par-dessus les images des caméras.</p>
+      <p>On installe OverlayHub une fois sur un ordinateur, que ce guide appelle <strong>le serveur</strong>. Ensuite, tout se
+        règle depuis un navigateur web (le <strong>panel</strong>), et on pilote l'antenne depuis le panel, un téléphone ou un
+        Stream Deck. Une fois installé, OverlayHub fonctionne <strong>sans Internet</strong> : seul le réseau local est utilisé.</p>
+
+      <h3>Version solo ou version complète</h3>
+      <p>OverlayHub existe en deux versions. Le même logiciel fait les deux : un réglage choisit laquelle
+        (<a href="#reglages">voir les réglages</a>).</p>
+      <div class="tableau">
+        <table>
+          <thead><tr><th scope="col"></th><th scope="col">Solo</th><th scope="col">Complète</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Pour qui</th><td>Une personne, chez elle ou pour une petite émission</td><td>Une association, une équipe, une régie</td></tr>
+            <tr><th scope="row">Comptes</th><td>Un seul, créé à l'installation</td><td>Plusieurs comptes et des organisations</td></tr>
+            <tr><th scope="row">Projets</th><td>Un seul projet à la fois</td><td>Autant de projets que nécessaire</td></tr>
+            <tr><th scope="row">Habillage, vMix, Stream Deck, téléphone</th><td>Oui</td><td>Oui</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Un <strong>projet</strong> correspond à une émission ou à un événement : il a son habillage, ses adresses pour vMix
+        et sa clé de pilotage.</p>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="avant" aria-labelledby="avant-titre">
+      <h2 id="avant-titre">Avant de commencer</h2>
+
+      <h3>Le matériel</h3>
+      <ul>
+        <li><strong>Le serveur</strong> : un ordinateur sous Debian, Windows 10 ou 11, ou macOS. 8 Go de mémoire sont
+          conseillés (4 Go au minimum sous Debian), et 20 Go d'espace libre. Il doit rester allumé pendant l'émission.</li>
+        <li><strong>vMix</strong>, qui ne fonctionne que sous Windows. Il peut tourner sur le serveur lui-même (si c'est un PC
+          Windows) ou sur un autre ordinateur du même réseau.</li>
+        <li><strong>Internet pendant l'installation</strong> (environ 1 Go à télécharger) et pour les mises à jour. Pas pendant
+          l'émission.</li>
+        <li>Facultatif : un Stream Deck avec le logiciel gratuit Bitfocus Companion, un téléphone.</li>
+      </ul>
+
+      <h3>Le réseau</h3>
+      <p>Le serveur, l'ordinateur de vMix et les téléphones doivent être sur le <strong>même réseau</strong> (la même box ou le
+        même routeur). Un câble réseau est plus fiable que le Wi-Fi pour le serveur et pour vMix. Évitez les réseaux « invités »
+        des lieux publics : ils empêchent souvent les appareils de se voir entre eux.</p>
+      <p>Chaque appareil du réseau a une <strong>adresse IP</strong>, une suite de quatre nombres comme
+        <code>192.168.1.20</code> (exemple). C'est par elle que vMix et les téléphones joignent le serveur. Chaque parcours
+        d'installation explique comment la trouver et comment éviter qu'elle change.</p>
+
+      <h3>Quelques mots utilisés dans ce guide</h3>
+      <dl>
+        <dt><strong>Terminal</strong></dt>
+        <dd>Une fenêtre où l'on tape des instructions au clavier, appelées <strong>commandes</strong>. Chaque parcours dit
+          comment l'ouvrir.</dd>
+        <dt><strong>Docker</strong></dt>
+        <dd>Un logiciel gratuit qui fait tourner OverlayHub dans des boîtes isolées, les <strong>conteneurs</strong>. On
+          l'installe une fois ; il démarre ensuite OverlayHub tout seul.</dd>
+        <dt><strong>Git</strong></dt>
+        <dd>Un outil qui télécharge OverlayHub et ses mises à jour.</dd>
+        <dt><strong>Le fichier <code>.env</code></strong></dt>
+        <dd>Le fichier des réglages d'OverlayHub, créé à l'installation. Il contient aussi les mots de passe.</dd>
+      </dl>
+
+      <h3>Comment taper une commande</h3>
+      <p>Les commandes sont écrites dans des cadres comme celui-ci :</p>
+<pre><code>docker compose version</code></pre>
+      <ol>
+        <li>Copiez la ligne entière (sélection à la souris, puis <kbd>Ctrl</kbd>+<kbd>C</kbd>, ou <kbd>Cmd</kbd>+<kbd>C</kbd> sur Mac).</li>
+        <li>Collez-la dans le terminal : <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>V</kbd> sous Debian, clic droit ou
+          <kbd>Ctrl</kbd>+<kbd>V</kbd> dans le terminal Ubuntu de Windows, <kbd>Cmd</kbd>+<kbd>V</kbd> sur Mac.</li>
+        <li>Appuyez sur <kbd>Entrée</kbd> et attendez que le terminal vous rende la main (le curseur revient au début d'une
+          ligne).</li>
+      </ol>
+      <p>Les commandes qui commencent par <code>sudo</code> demandent votre mot de passe. <strong>Rien ne s'affiche pendant que
+        vous le tapez</strong>, pas même des étoiles : c'est normal. Tapez-le puis appuyez sur <kbd>Entrée</kbd>.</p>
+      <p>Quand un texte est écrit entre chevrons, comme <code>&lt;adresse&gt;</code>, remplacez-le, chevrons compris, par la
+        valeur qui vous concerne.</p>
+
+      <h3>Choisissez votre parcours</h3>
+      <p>Suivez <strong>un seul</strong> des trois parcours, selon le système du serveur, puis continuez avec
+        <a href="#demarrage">Premier démarrage</a>.</p>
+      <ul class="parcours">
+        <li><a href="#debian"><strong>Debian</strong><span>Un ordinateur dédié sous Linux. Le plus fiable pour une utilisation régulière.</span></a></li>
+        <li><a href="#windows"><strong>Windows</strong><span>Avec Docker Desktop et Ubuntu (WSL2). Pratique si vMix tourne sur le même PC.</span></a></li>
+        <li><a href="#macos"><strong>macOS</strong><span>Avec Docker Desktop. vMix devra tourner sur un PC Windows à côté.</span></a></li>
+      </ul>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="debian" aria-labelledby="debian-titre">
+      <span class="etiquette">Parcours 1 sur 3</span>
+      <h2 id="debian-titre">Parcours Debian</h2>
+      <p>Pour un ordinateur sous Debian 12 ou Debian 13, de préférence dédié à OverlayHub.</p>
+
+      <ol class="etapes">
+        <li>
+          <p><strong>Installez Debian.</strong> Sur debian.org, téléchargez l'image d'installation (« Télécharger » ; pour un
+            PC récent, l'image <code>amd64</code>), copiez-la sur une clé USB avec un logiciel comme balenaEtcher ou
+            Rufus, puis démarrez l'ordinateur sur cette clé. Le manuel d'installation de debian.org détaille chaque
+            écran. Deux conseils pendant
+            l'installation :</p>
+          <ul>
+            <li>quand l'installateur demande le mot de passe du superutilisateur « root », <strong>laissez-le vide</strong> :
+              votre compte pourra alors utiliser <code>sudo</code> ;</li>
+            <li>un bureau graphique n'est pas obligatoire. Cochez « serveur SSH » si vous voulez piloter le serveur à distance
+              depuis un autre ordinateur.</li>
+          </ul>
+        </li>
+        <li>
+          <p><strong>Ouvrez un terminal</strong> : menu « Activités », puis tapez « Terminal ». Sans bureau graphique,
+            connectez-vous simplement avec votre identifiant et votre mot de passe.</p>
+        </li>
+        <li>
+          <p><strong>Installez Git et les outils de base :</strong></p>
+<pre><code>sudo apt update
+sudo apt install -y git curl ca-certificates</code></pre>
+          <p class="voir">des lignes qui défilent, puis le terminal rend la main sans message « Erreur » (ou « E: »).</p>
+        </li>
+        <li>
+          <p><strong>Ajoutez la source officielle de Docker.</strong> Copiez tout le bloc d'un coup (ce sont les commandes de la
+            documentation de Docker) :</p>
+<pre><code>sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+sudo tee /etc/apt/sources.list.d/docker.sources &lt;&lt;EOF
+Types: deb
+URIs: https://download.docker.com/linux/debian
+Suites: $(. /etc/os-release &amp;&amp; echo "$VERSION_CODENAME")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+sudo apt update</code></pre>
+          <p class="voir">une ligne qui contient <code>download.docker.com</code> parmi celles qui défilent.</p>
+        </li>
+        <li>
+          <p><strong>Installez Docker :</strong></p>
+<pre><code>sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+docker compose version</code></pre>
+          <p class="voir">une ligne qui commence par <code>Docker Compose version</code>, suivie d'un numéro.</p>
+        </li>
+        <li>
+          <p><strong>Autorisez votre compte à utiliser Docker</strong> sans <code>sudo</code> (groupe <code>docker</code>) :</p>
+<pre><code>sudo usermod -aG docker $USER</code></pre>
+          <p>Puis <strong>fermez votre session et reconnectez-vous</strong> (ou redémarrez l'ordinateur) : sans cela, le
+            changement n'est pas pris en compte. Vérifiez ensuite :</p>
+<pre><code>docker run --rm hello-world</code></pre>
+          <p class="voir"><code>Hello from Docker!</code> dans le texte affiché.</p>
+        </li>
+        <li>
+          <p><strong>Téléchargez OverlayHub</strong> dans votre dossier personnel :</p>
+<pre><code>cd ~
+git clone https://github.com/sharin974/overlayhub-public.git overlayhub
+cd overlayhub</code></pre>
+          <p class="voir"><code>Cloning into 'overlayhub'...</code> puis <code>done</code>.</p>
+        </li>
+        <li>
+          <p><strong>Installez et démarrez OverlayHub :</strong></p>
+<pre><code>./scripts/install.sh</code></pre>
+          <p>La première fois, comptez 5 à 15 minutes : Docker télécharge et prépare tout.</p>
+          <p class="voir">à la fin, la liste des conteneurs (<code>api</code>, <code>nginx</code>, <code>dozzle</code>,
+            <code>mediamtx</code>…) avec l'état <code>Up</code> ou <code>running</code>, puis la phrase
+            <code>Secrets dans .env (chmod 600) : ADMIN_USER / ADMIN_PASSWORD (panel)…</code></p>
+        </li>
+        <li>
+          <p><strong>Notez l'adresse IP du serveur :</strong></p>
+<pre><code>hostname -I</code></pre>
+          <p class="voir">un ou plusieurs nombres ; le premier, de la forme <code>192.168.1.20</code>, est l'adresse à
+            utiliser.</p>
+        </li>
+        <li>
+          <p><strong>Gardez toujours la même adresse IP.</strong> Sinon, après un redémarrage de la box, vMix et les téléphones
+            ne trouveraient plus le serveur. Le plus simple : dans l'interface de votre box ou de votre routeur, cherchez
+            « réservation DHCP », « bail statique » ou « IP fixe », et réservez l'adresse actuelle pour cet ordinateur. Une
+            autre solution est de régler une adresse IP fixe dans les paramètres réseau de Debian.</p>
+        </li>
+      </ol>
+      <p>OverlayHub redémarre tout seul avec l'ordinateur : il n'y a rien à relancer après une coupure de courant.</p>
+      <p><strong>Installation terminée.</strong> Continuez avec <a href="#demarrage">Premier démarrage</a>.</p>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="windows" aria-labelledby="windows-titre">
+      <span class="etiquette">Parcours 2 sur 3</span>
+      <h2 id="windows-titre">Parcours Windows</h2>
+      <p class="encadre non-valide" role="note">Rédigé d'après la documentation de Docker, pas encore validé sur une vraie machine.</p>
+      <p>Pour un PC sous Windows 10 (version 22H2) ou Windows 11, en 64 bits, avec la <strong>virtualisation</strong>
+        activée. Elle l'est sur la plupart des PC ; sinon, <code>wsl --install</code> ou Docker Desktop affichent une erreur
+        qui parle de virtualisation : il faut alors l'activer dans le BIOS du PC (option souvent nommée « Intel VT-x »,
+        « AMD-V » ou « SVM », dans un menu « Advanced » ou « CPU » ; le manuel du PC ou de la carte mère indique la touche
+        pour entrer dans le BIOS au démarrage). OverlayHub y tourne dans
+        <strong>Ubuntu</strong>, un Linux intégré à Windows grâce à <strong>WSL2</strong> (« sous-système Windows pour
+        Linux »), avec <strong>Docker Desktop</strong>.</p>
+
+      <ol class="etapes">
+        <li>
+          <p><strong>Installez WSL et Ubuntu.</strong> Ouvrez le menu Démarrer, tapez « PowerShell », faites un clic droit sur
+            « Windows PowerShell » puis « Exécuter en tant qu'administrateur ». Tapez :</p>
+<pre><code>wsl --install</code></pre>
+          <p>Redémarrez le PC quand c'est demandé. Au redémarrage, une fenêtre Ubuntu s'ouvre et demande de choisir un
+            <strong>nom d'utilisateur</strong> et un <strong>mot de passe</strong> pour Ubuntu (ils peuvent être différents de
+            ceux de Windows ; rien ne s'affiche pendant la saisie du mot de passe). Notez-les : ce mot de passe sera demandé
+            par <code>sudo</code>.</p>
+          <p class="voir">une ligne qui se termine par <code>$</code>, par exemple <code>vous@mon-pc:~$</code>.</p>
+        </li>
+        <li>
+          <p><strong>Installez Docker Desktop</strong> : sur le site docker.com, téléchargez « Docker Desktop for Windows » et
+            lancez l'installateur. Gardez l'option « Use WSL 2 instead of Hyper-V » cochée. Ouvrez ensuite Docker Desktop
+            et acceptez les conditions ; la création d'un compte Docker n'est pas nécessaire (vous pouvez passer cette
+            étape).</p>
+          <p class="voir">en bas de la fenêtre de Docker Desktop, l'indication que le moteur tourne (« Engine running »).</p>
+        </li>
+        <li>
+          <p><strong>Reliez Docker à Ubuntu</strong> : dans Docker Desktop, ouvrez <strong>Settings</strong> (roue dentée),
+            puis <strong>Resources</strong> › <strong>WSL Integration</strong>. Activez l'interrupteur
+            <strong>Ubuntu</strong>, puis cliquez sur <strong>Apply</strong>. Profitez-en pour cocher, dans
+            <strong>General</strong>, « Start Docker Desktop when you sign in to your computer » : OverlayHub démarrera à
+            l'ouverture de votre session Windows.</p>
+        </li>
+        <li>
+          <p><strong>Ouvrez le terminal Ubuntu</strong> : menu Démarrer, tapez « Ubuntu ». <strong>Toutes les commandes qui
+            suivent se tapent dans ce terminal</strong>, pas dans PowerShell. Vérifiez que Docker répond :</p>
+<pre><code>docker compose version</code></pre>
+          <p class="voir">une ligne qui commence par <code>Docker Compose version</code>, suivie d'un numéro.</p>
+        </li>
+        <li>
+          <p><strong>Installez Git</strong> (souvent déjà présent dans Ubuntu) :</p>
+<pre><code>sudo apt update
+sudo apt install -y git</code></pre>
+        </li>
+        <li>
+          <p><strong>Téléchargez OverlayHub dans le dossier Linux d'Ubuntu</strong> (et non dans un dossier Windows comme
+            <code>/mnt/c/…</code>, plus lent et source d'erreurs) :</p>
+<pre><code>cd ~
+git clone https://github.com/sharin974/overlayhub-public.git overlayhub
+cd overlayhub</code></pre>
+          <p class="voir"><code>Cloning into 'overlayhub'...</code> puis <code>done</code>.</p>
+        </li>
+        <li>
+          <p><strong>Installez et démarrez OverlayHub :</strong></p>
+<pre><code>./scripts/install.sh</code></pre>
+          <p>La première fois, comptez 5 à 15 minutes.</p>
+          <p class="voir">la liste des conteneurs avec l'état <code>Up</code> ou <code>running</code>, puis la phrase
+            <code>Secrets dans .env (chmod 600) : …</code></p>
+        </li>
+        <li>
+          <p><strong>Si le port 80 est déjà pris.</strong> Sous Windows, un autre logiciel utilise parfois le port 80 (le port
+            web habituel). L'installation s'arrête alors avec un message qui cite le port 80 (<code>0.0.0.0:80</code>) et contient <code>port is already allocated</code> ou
+            <code>ports are not available</code>. Choisissez un autre port, par exemple 8080 :</p>
+<pre><code>sed -i 's/^HTTP_PORT=.*/HTTP_PORT=8080/' .env
+./scripts/install.sh</code></pre>
+          <p>Le script reprend là où il s'était arrêté et garde les mots de passe déjà créés.</p>
+          <p>Les adresses d'OverlayHub prennent alors <code>:8080</code> après l'adresse IP, par exemple
+            <code>http://192.168.1.20:8080/</code>.</p>
+        </li>
+        <li>
+          <p><strong>Notez l'adresse IP du PC.</strong> Dans PowerShell (pas besoin d'être administrateur) :</p>
+<pre><code>ipconfig</code></pre>
+          <p class="voir">sous « Carte Ethernet » ou « Carte réseau sans fil Wi-Fi », une ligne <code>Adresse IPv4</code>,
+            par exemple <code>192.168.1.20</code>. Ignorez les cartes nommées « vEthernet (WSL) ».</p>
+          <p>Comme pour Debian, réservez cette adresse dans votre box (« réservation DHCP », « bail statique » ou
+            « IP fixe ») pour qu'elle ne change pas.</p>
+        </li>
+        <li>
+          <p><strong>Ouvrez le pare-feu Windows</strong> pour que vMix (s'il tourne sur un autre PC) et les téléphones
+            puissent joindre OverlayHub :</p>
+          <ul>
+            <li>si Windows affiche une alerte du pare-feu pour Docker, cochez <strong>Réseaux privés</strong> et cliquez sur
+              <strong>Autoriser</strong> ;</li>
+            <li>vérifiez que votre réseau est en profil <strong>Privé</strong> : Paramètres › Réseau et Internet ›
+              propriétés de votre connexion › Type de profil réseau › Privé ;</li>
+            <li>si les autres appareils n'arrivent toujours pas à ouvrir le panel, ajoutez une règle. Dans PowerShell
+              <strong>en tant qu'administrateur</strong> (remplacez 80 par 8080 si vous avez changé de port) :</li>
+          </ul>
+<pre><code>New-NetFirewallRule -DisplayName "OverlayHub" -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow -Profile Private</code></pre>
+        </li>
+      </ol>
+      <div class="encadre attention">
+        <strong>Pendant l'émission</strong>
+        <p>Désactivez la mise en veille du PC (Paramètres › Système › Alimentation) : un PC en veille coupe OverlayHub.
+          OverlayHub ne tourne que lorsque votre session Windows est ouverte et Docker Desktop lancé.</p>
+      </div>
+      <p><strong>Installation terminée.</strong> Continuez avec <a href="#demarrage">Premier démarrage</a>.</p>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="macos" aria-labelledby="macos-titre">
+      <span class="etiquette">Parcours 3 sur 3</span>
+      <h2 id="macos-titre">Parcours macOS</h2>
+      <p class="encadre non-valide" role="note">Rédigé d'après la documentation de Docker, pas encore validé sur une vraie machine.</p>
+      <p>Pour un Mac récent (processeur Apple ou Intel). vMix ne fonctionne pas sur Mac : il devra tourner sur un PC Windows
+        branché sur le même réseau.</p>
+
+      <ol class="etapes">
+        <li>
+          <p><strong>Installez Docker Desktop</strong> : sur le site docker.com, téléchargez « Docker Desktop for Mac » en
+            choisissant la bonne version (menu Pomme › « À propos de ce Mac » : « Puce Apple » ou « Intel »). Ouvrez le
+            fichier téléchargé, glissez Docker dans le dossier Applications, puis lancez-le et acceptez les conditions. La
+            création d'un compte Docker n'est pas nécessaire.</p>
+          <p>Dans les réglages de Docker Desktop (roue dentée), onglet <strong>General</strong>, cochez « Start Docker
+            Desktop when you sign in to your computer ».</p>
+          <p class="voir">la baleine de Docker dans la barre des menus, en haut de l'écran.</p>
+        </li>
+        <li>
+          <p><strong>Ouvrez le Terminal</strong> : <kbd>Cmd</kbd>+<kbd>Espace</kbd>, tapez « Terminal », puis
+            <kbd>Entrée</kbd> (il se trouve aussi dans Applications › Utilitaires).</p>
+        </li>
+        <li>
+          <p><strong>Installez Git.</strong> Il fait partie des « outils de ligne de commande » d'Apple :</p>
+<pre><code>xcode-select --install</code></pre>
+          <p>Une fenêtre propose d'installer les outils : cliquez sur <strong>Installer</strong> et attendez la fin. Si le
+            Terminal répond que les outils sont déjà installés, passez à la suite. Vérifiez :</p>
+<pre><code>git --version
+docker compose version</code></pre>
+          <p class="voir">une ligne qui commence par <code>git version</code>, puis une ligne qui commence par
+            <code>Docker Compose version</code>, chacune suivie d'un numéro.</p>
+        </li>
+        <li>
+          <p><strong>Téléchargez OverlayHub</strong> dans votre dossier personnel (Docker Desktop y a accès d'office) :</p>
+<pre><code>cd ~
+git clone https://github.com/sharin974/overlayhub-public.git overlayhub
+cd overlayhub</code></pre>
+          <p class="voir"><code>Cloning into 'overlayhub'...</code> puis <code>done</code>.</p>
+        </li>
+        <li>
+          <p><strong>Installez et démarrez OverlayHub :</strong></p>
+<pre><code>./scripts/install.sh</code></pre>
+          <p>La première fois, comptez 5 à 15 minutes. Sur Mac, toutes les données d'OverlayHub sont rangées dans le dossier
+            <code>data</code>, à l'intérieur du dossier <code>overlayhub</code>.</p>
+          <p class="voir">la liste des conteneurs avec l'état <code>Up</code> ou <code>running</code>, puis la phrase
+            <code>Secrets dans .env (chmod 600) : …</code></p>
+        </li>
+        <li>
+          <p><strong>Notez l'adresse IP du Mac</strong> : Réglages Système › Wi-Fi (ou Réseau) › « Détails… » à côté de la
+            connexion active, ligne « Adresse IP ». Ou, dans le Terminal, pour le Wi-Fi :</p>
+<pre><code>ipconfig getifaddr en0</code></pre>
+          <p>Réservez cette adresse dans votre box (« réservation DHCP », « bail statique » ou « IP fixe ») pour qu'elle ne
+            change pas.</p>
+        </li>
+        <li>
+          <p><strong>Pare-feu</strong> : si macOS demande s'il faut accepter les connexions entrantes pour Docker, cliquez sur
+            <strong>Autoriser</strong>. Sans cela, vMix et les téléphones ne pourraient pas joindre le Mac.</p>
+        </li>
+      </ol>
+      <div class="encadre attention">
+        <strong>Pendant l'émission</strong>
+        <p>Empêchez la suspension du Mac (Réglages Système › Écran verrouillé, ou Batterie › Options) et gardez-le branché sur
+          le secteur. OverlayHub ne tourne que lorsque votre session est ouverte et Docker Desktop lancé.</p>
+      </div>
+      <p><strong>Installation terminée.</strong> Continuez avec <a href="#demarrage">Premier démarrage</a>.</p>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="demarrage" aria-labelledby="demarrage-titre">
+      <span class="etiquette">Pour tous</span>
+      <h2 id="demarrage-titre">Premier démarrage</h2>
+
+      <ol class="etapes">
+        <li>
+          <p><strong>Ouvrez le panel.</strong> Sur n'importe quel appareil du réseau, ouvrez un navigateur web (Firefox,
+            Chrome, Edge, Safari) et tapez l'adresse du serveur : <code>http://&lt;adresse IP&gt;/</code>, par exemple
+            <code>http://192.168.1.20/</code> (ou <code>http://192.168.1.20:8080/</code> si vous avez changé de port).</p>
+          <p>Utilisez l'adresse IP même sur le serveur : les adresses que le panel vous donnera ensuite, pour vMix et les
+            téléphones, reprennent celle que vous avez tapée.</p>
+        </li>
+        <li>
+          <p><strong>Retrouvez votre mot de passe.</strong> L'installation l'a créé au hasard. Dans le terminal du serveur :</p>
+<pre><code>cd ~/overlayhub
+grep ADMIN_PASSWORD .env</code></pre>
+          <p class="voir">une ligne <code>ADMIN_PASSWORD=</code> suivie de 24 lettres et chiffres : c'est votre mot de passe
+            (tout ce qui suit le signe <code>=</code>).</p>
+        </li>
+        <li>
+          <p><strong>Connectez-vous</strong> avec l'identifiant <code>admin</code> et ce mot de passe.</p>
+          <figure class="etroite">
+            <img src="img/connexion.webp" width="424" height="457" alt="Page de connexion d'OverlayHub : champs Identifiant et Mot de passe, bouton Entrer, lien Guide d'installation.">
+            <figcaption>La page de connexion. Le bouton « Guide d'installation » ramène à ce livret.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <p><strong>Choisissez votre propre mot de passe</strong> : bouton rond en haut à droite › <strong>Mon compte</strong>
+            › Mot de passe. Après cela, modifier <code>ADMIN_PASSWORD</code> dans <code>.env</code> ne change plus rien : ce
+            réglage ne sert qu'à créer le compte au tout premier démarrage.</p>
+        </li>
+      </ol>
+
+      <h3 id="reglages">Les réglages du fichier <code>.env</code></h3>
+      <p>La plupart des réglages se font dans le panel. Quelques-uns, liés au serveur, sont dans le fichier <code>.env</code>
+        du dossier <code>overlayhub</code>. Pour l'ouvrir :</p>
+<pre><code>cd ~/overlayhub
+nano .env</code></pre>
+      <p>Déplacez-vous avec les flèches du clavier et modifiez la valeur après le signe <code>=</code>. Enregistrez avec
+        <kbd>Ctrl</kbd>+<kbd>O</kbd> puis <kbd>Entrée</kbd>, et quittez avec <kbd>Ctrl</kbd>+<kbd>X</kbd>. Appliquez ensuite
+        les changements :</p>
+<pre><code>docker compose up -d</code></pre>
+      <div class="tableau">
+        <table>
+          <thead><tr><th scope="col">Réglage</th><th scope="col">Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>OVERLAYHUB_MODE</code></td><td><code>solo</code> (un compte, un projet) ou <code>complet</code>
+              (plusieurs comptes, organisations et projets). Toute autre valeur empêche OverlayHub de démarrer.</td></tr>
+            <tr><td><code>HTTP_PORT</code></td><td>Port web du panel et des adresses vMix (80 par défaut).</td></tr>
+            <tr><td><code>TZ</code></td><td>Fuseau horaire du serveur, par exemple <code>Europe/Paris</code>,
+              <code>Europe/Brussels</code>, <code>America/Montreal</code> : heure des journaux et nom des dossiers de
+              sauvegarde (<code>backups</code>). L'horloge affichée à l'antenne, elle, suit l'heure du PC qui fait tourner
+              vMix : réglez le fuseau dans Windows.</td></tr>
+            <tr><td><code>ADMIN_USER</code>, <code>ADMIN_PASSWORD</code></td><td>Identifiant et mot de passe du premier compte,
+              utilisés seulement au tout premier démarrage.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Passer de solo à complet</strong> : mettez <code>OVERLAYHUB_MODE=complet</code>, puis
+        <code>docker compose up -d</code>. Revenir à <code>solo</code> ne supprime rien : les comptes et projets existants
+        restent, seuls les ajouts sont bloqués.</p>
+      <p>Les autres lignes du fichier (caméras, mots de passe générés…) peuvent rester telles quelles.</p>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="projet" aria-labelledby="projet-titre">
+      <span class="etiquette">Pour tous</span>
+      <h2 id="projet-titre">Premier projet</h2>
+      <p>L'assistant <strong>« Nouvel overlay complet »</strong> crée un projet prêt à diffuser en trois ou quatre étapes.</p>
+      <figure>
+        <img src="img/accueil.webp" width="1280" height="460" alt="Accueil du panel : rubrique Mes projets vide et vignette Nouvel overlay complet." loading="lazy">
+        <figcaption>L'accueil, avant le premier projet.</figcaption>
+      </figure>
+      <ol class="etapes">
+        <li>
+          <p>Sur l'accueil, cliquez sur <strong>Nouvel overlay complet</strong>.</p>
+        </li>
+        <li>
+          <p>Donnez un <strong>nom</strong> au projet et choisissez son <strong>type</strong> : <strong>Talkshow</strong>
+            (plateau, invités, sujets, questions du public) ou <strong>Jeux IRL</strong> (équipes, épreuves, scores, chrono,
+            classement). Le type ne se change plus ensuite. Cliquez sur <strong>Continuer</strong>.</p>
+          <figure>
+            <img src="img/assistant-type.webp" width="1280" height="800" alt="Étape 1 de l'assistant : nom du projet, choix entre Talkshow et Jeux IRL, bouton Continuer." loading="lazy">
+            <figcaption>Étape 1 : nom et type.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <p><strong>« Tu as déjà ta DA ? »</strong> (la direction artistique : logo, fond, couleurs, polices). Répondez
+            <strong>Non</strong> pour démarrer vite : le style fournit tout, et vous pourrez ajouter vos éléments plus tard
+            dans l'onglet Habillage. Avec <strong>Oui</strong>, une étape de plus permet d'envoyer votre logo, votre fond
+            (image ou vidéo WebM), vos couleurs et vos polices ; tout y est facultatif.</p>
+        </li>
+        <li>
+          <p>Choisissez un <strong>style</strong> : <strong>Mignon</strong>, <strong>Corporate</strong> ou
+            <strong>Gaming</strong>. « Voir en grand » montre l'écran principal, l'intro et la fin ; cliquez alors sur
+            <strong>Confirmer ce style</strong>. Le style pourra être changé plus tard (Habillage › Thème).</p>
+          <figure>
+            <img src="img/assistant-style.webp" width="1280" height="800" alt="Dernière étape de l'assistant : trois aperçus de style, Mignon, Corporate et Gaming, avec un bouton Voir en grand sous chacun." loading="lazy">
+            <figcaption>Dernière étape : le style, avec un aperçu de chacun.</figcaption>
+          </figure>
+        </li>
+      </ol>
+      <p>Vous arrivez dans la <strong>Régie</strong> du projet : un bouton par élément pour l'afficher ou le masquer à
+        l'antenne.</p>
+      <figure>
+        <img src="img/regie.webp" width="1280" height="800" alt="Onglet Régie d'un projet Jeux IRL : éléments à afficher (lower third, quiz, scores, épreuve, chrono, classement), lower thirds et scores des équipes." loading="lazy">
+        <figcaption>La Régie, ici pour un projet Jeux IRL avec ses contenus d'exemple.</figcaption>
+      </figure>
+      <p>Le projet a quatre onglets :</p>
+      <ul>
+        <li><strong>Régie</strong> : la console du direct ;</li>
+        <li><strong>Habillage</strong> : les contenus (noms des lower thirds, partenaires, questions du quiz, équipes,
+          écrans d'intro, de pause et de fin), les positions et le thème ;</li>
+        <li><strong>Médias</strong> : les fichiers envoyés (logos, images, vidéos) ;</li>
+        <li><strong>Adresses</strong> : les adresses pour vMix, Companion et les téléphones.</li>
+      </ul>
+      <div class="encadre info">
+        <strong>Version solo : un projet à la fois</strong>
+        <p>L'accueil affiche alors « La version solo est limitée à un projet. ». Pour repartir de zéro, supprimez le projet
+          (menu de sa vignette sur l'accueil, « Supprimer ») : vous pourrez en créer un autre. Pour en avoir plusieurs, passez
+          en version complète (<a href="#reglages">réglage <code>OVERLAYHUB_MODE</code></a>).</p>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="vmix" aria-labelledby="vmix-titre">
+      <span class="etiquette">Pour tous</span>
+      <h2 id="vmix-titre">Afficher l'habillage dans vMix</h2>
+      <p>vMix affiche OverlayHub grâce à des entrées « Web Browser » : de petites pages web transparentes, en 1920×1080, qui
+        se mettent à jour toutes seules quand vous agissez dans la Régie.</p>
+      <ol class="etapes">
+        <li>
+          <p>Dans le panel, projet ouvert, allez dans l'onglet <strong>Adresses</strong>. À la ligne <strong>Écran principal
+            du live</strong>, cliquez sur <strong>Copier</strong>.</p>
+          <figure>
+            <img src="img/adresses.webp" width="1280" height="800" alt="Onglet Adresses : liste des adresses pour vMix (écran principal, intro, pause, fin, lower thirds, logo), chacune avec un bouton Copier." loading="lazy">
+            <figcaption>L'onglet Adresses : une adresse par écran, chacune avec son bouton « Copier ».</figcaption>
+          </figure>
+        </li>
+        <li>
+          <p>Dans vMix : <strong>Add Input</strong> › onglet <strong>Web Browser</strong>. Collez l'adresse dans le champ URL,
+            réglez la taille sur <strong>1920</strong> × <strong>1080</strong>, puis validez avec <strong>OK</strong>.</p>
+          <p>L'adresse ressemble à <code>http://192.168.1.20/o/&lt;clé&gt;/live</code> : <code>&lt;clé&gt;</code> est une
+            suite de 24 caractères propre à votre projet.</p>
+        </li>
+        <li>
+          <p>Placez cette entrée <strong>par-dessus vos caméras</strong>, avec l'un des boutons <strong>Overlay</strong>
+            (1 à 4) de vMix. Le fond est transparent : seuls les éléments affichés depuis la Régie apparaissent.</p>
+        </li>
+        <li>
+          <p>Vérifiez : dans le panel, cliquez sur <strong>Afficher</strong> à côté d'un élément de la Régie.</p>
+          <p class="voir">l'élément apparaît dans vMix, et le compteur en haut du panel indique <code>1 sortie vMix</code>.</p>
+        </li>
+      </ol>
+      <p>Les autres adresses de l'onglet s'ajoutent de la même façon :</p>
+      <div class="tableau">
+        <table>
+          <thead><tr><th scope="col">Fin de l'adresse</th><th scope="col">Ce qu'elle affiche</th></tr></thead>
+          <tbody>
+            <tr><td><code>/live</code></td><td>Écran principal : tous les éléments, sur fond transparent</td></tr>
+            <tr><td><code>/intro</code></td><td>Écran d'intro avec compte à rebours (plein écran)</td></tr>
+            <tr><td><code>/pause</code></td><td>Écran de pause</td></tr>
+            <tr><td><code>/end</code></td><td>Écran de fin</td></tr>
+            <tr><td><code>/lower</code></td><td>Lower thirds seuls</td></tr>
+            <tr><td><code>/bug</code></td><td>Logo et partenaires seuls</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Ces adresses ne changent pas quand vous modifiez le style, les couleurs ou les positions. Elles changent seulement
+        si l'adresse IP du serveur change : d'où l'intérêt de la réserver dans la box.</p>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="companion" aria-labelledby="companion-titre">
+      <span class="etiquette">Facultatif</span>
+      <h2 id="companion-titre">Piloter avec un Stream Deck (Companion)</h2>
+      <p>Bitfocus Companion, un logiciel gratuit, transforme chaque touche d'un Stream Deck en action. Il envoie à OverlayHub
+        une adresse qui contient la <strong>clé de contrôle</strong> du projet, suivie de l'action voulue.</p>
+      <ol class="etapes">
+        <li>
+          <p>Dans le panel, onglet <strong>Adresses</strong>, carte <strong>Companion / Stream Deck</strong> : cliquez sur
+            <strong>Copier</strong>. L'adresse copiée contient la clé, même si elle est masquée à l'écran.</p>
+          <figure>
+            <img src="img/companion.webp" width="1084" height="600" alt="Carte Companion / Stream Deck : adresse de pilotage avec la clé masquée, boutons Afficher la clé, Copier et Régénérer la clé, puis liste des actions possibles." loading="lazy">
+            <figcaption>La carte Companion : l'adresse de base et la liste des actions à ajouter à la fin.</figcaption>
+          </figure>
+        </li>
+        <li>
+          <p>Dans Companion, onglet <strong>Connections</strong>, ajoutez la connexion <strong>Generic: HTTP Requests</strong>.</p>
+        </li>
+        <li>
+          <p>Sur une touche, ajoutez l'action <strong>POST</strong> de cette connexion. Dans le champ URL, collez l'adresse
+            copiée et ajoutez l'action à la fin, par exemple :</p>
+<pre><code>http://192.168.1.20/api/control/&lt;clé de contrôle&gt;/lower/next</code></pre>
+          <p class="voir">en appuyant sur la touche, le lower third suivant s'affiche à l'antenne.</p>
+        </li>
+      </ol>
+      <p>Quelques actions courantes (la carte du panel en liste d'autres) :</p>
+      <div class="tableau">
+        <table>
+          <thead><tr><th scope="col">À ajouter à la fin</th><th scope="col">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>logo/toggle</code></td><td>Affiche ou masque le logo</td></tr>
+            <tr><td><code>lower/next</code>, <code>lower/hide</code></td><td>Lower third suivant, masquer</td></tr>
+            <tr><td><code>team/1/plus</code>, <code>team/1/minus</code></td><td>Un point de plus ou de moins pour l'équipe n° 1. Remplacez 1 par le numéro affiché à côté de l'équipe dans la Régie (<code>n° 1</code>, <code>n° 2</code>…).</td></tr>
+            <tr><td><code>timer/start</code>, <code>timer/pause</code></td><td>Lance ou arrête le chrono</td></tr>
+            <tr><td><code>screen/pause/countdown/5</code></td><td>Compte à rebours de 5 minutes sur l'écran de pause</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="encadre attention">
+        <strong>La clé de contrôle est secrète</strong>
+        <p>Elle suffit pour piloter votre antenne. Si elle a circulé, cliquez sur <strong>Régénérer la clé</strong> (même
+          carte), puis recopiez la nouvelle adresse dans chaque touche Companion.</p>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="telephone" aria-labelledby="telephone-titre">
+      <span class="etiquette">Facultatif</span>
+      <h2 id="telephone-titre">Piloter depuis un téléphone</h2>
+      <p>Un téléphone peut servir de télécommande, sans compte : il affiche la Régie du projet sur une colonne.</p>
+      <ol class="etapes">
+        <li>
+          <p>Le téléphone doit être connecté au <strong>même réseau</strong> (même Wi-Fi) que le serveur, et le panel doit
+            avoir été ouvert avec l'adresse IP du serveur (le lien la reprend).</p>
+        </li>
+        <li>
+          <p>Onglet <strong>Adresses</strong>, carte <strong>Pilotage par téléphone</strong> : cliquez sur
+            <strong>Afficher le QR code</strong>, puis scannez-le avec l'appareil photo du téléphone. Vous pouvez aussi
+            cliquer sur <strong>Copier</strong> et envoyer le lien.</p>
+        </li>
+      </ol>
+      <div class="duo">
+        <figure>
+          <img src="img/telephone-qr.webp" width="1084" height="507" alt="Carte Pilotage par téléphone : lien de pilotage, boutons Copier et Masquer le QR code, QR code affiché." loading="lazy">
+          <figcaption>Le QR code à scanner, dans l'onglet Adresses.</figcaption>
+        </figure>
+        <figure class="telephone">
+          <img src="img/pilote-telephone.webp" width="390" height="844" alt="Page de pilotage sur un téléphone : nom du projet, état Connecté, éléments avec leurs boutons Afficher." loading="lazy">
+          <figcaption>La page de pilotage sur le téléphone.</figcaption>
+        </figure>
+      </div>
+      <p>Le téléphone garde le lien : la prochaine fois, <code>http://&lt;adresse IP&gt;/#/pilote</code> suffit. Sans HTTPS,
+        le navigateur ne peut pas garder l'écran allumé : allongez la mise en veille du téléphone pendant le direct.</p>
+      <div class="encadre attention">
+        <strong>Après l'événement</strong>
+        <p>Le lien du QR code contient la clé de contrôle : quiconque l'a photographié peut piloter l'antenne. Cliquez sur
+          <strong>Régénérer la clé</strong> (carte Companion / Stream Deck) : les téléphones sont déconnectés, et il faut
+          recopier l'adresse dans les touches Companion.</p>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="mise-a-jour" aria-labelledby="mise-a-jour-titre">
+      <span class="etiquette">Entretien</span>
+      <h2 id="mise-a-jour-titre">Mettre à jour</h2>
+      <p>Faites les mises à jour <strong>hors des émissions</strong>, avec Internet. Dans le terminal du serveur :</p>
+<pre><code>cd ~/overlayhub
+./scripts/update.sh main</code></pre>
+      <p><code>main</code> désigne la dernière version. Pour installer une version précise, remplacez-le par son numéro
+        (par exemple <code>v1.0.0</code>) ; la commande <code>git tag</code> liste les versions disponibles.</p>
+      <p>Le script sauvegarde d'abord la base et les médias dans le dossier <code>backups</code> (les 10 dernières
+        sauvegardes sont gardées), installe la nouvelle version, vérifie qu'elle démarre bien, et ajoute au fichier
+        <code>.env</code> les nouveaux réglages éventuels sans toucher aux vôtres.</p>
+      <p class="voir"><code>Mise à jour terminée.</code> Si une liste « À refaire avant l'événement » s'affiche ensuite,
+        suivez-la.</p>
+      <p>En cas de problème, le script s'arrête et affiche la commande exacte pour revenir à la version précédente.</p>
+      <div class="encadre info">
+        <strong>Ne modifiez pas les fichiers d'OverlayHub</strong>
+        <p>Seul <code>.env</code> est à vous. Si un autre fichier du dossier a été modifié, la mise à jour refuse de démarrer
+          (voir <a href="#depannage">Dépannage</a>).</p>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="sauvegarde" aria-labelledby="sauvegarde-titre">
+      <span class="etiquette">Entretien</span>
+      <h2 id="sauvegarde-titre">Sauvegarder</h2>
+      <p>Tout ce qui vous appartient tient dans deux éléments du dossier <code>overlayhub</code> :</p>
+      <ul>
+        <li>le dossier <strong><code>data</code></strong> : la base (projets, réglages, comptes) et les médias envoyés ;</li>
+        <li>le fichier <strong><code>.env</code></strong> : les réglages et les mots de passe.</li>
+      </ul>
+      <h3>Faire une sauvegarde</h3>
+      <p>Arrêtez OverlayHub le temps de la copie, pour que la base soit enregistrée proprement (pas pendant une émission) :</p>
+<pre><code>cd ~/overlayhub
+docker compose stop api
+tar -czf ~/overlayhub-sauvegarde-$(date +%F).tar.gz data .env
+docker compose start api</code></pre>
+      <p class="voir">un fichier <code>overlayhub-sauvegarde-AAAA-MM-JJ.tar.gz</code> dans votre dossier personnel (commande
+        <code>ls ~</code>). Sous Debian, si <code>Permission denied</code> s'affiche, relancez la ligne <code>tar</code> en
+        la faisant précéder de <code>sudo </code>.</p>
+      <p>Copiez ensuite ce fichier ailleurs : clé USB, disque externe, NAS. Sous Windows, les fichiers d'Ubuntu sont visibles
+        dans l'Explorateur : tapez <code>\\wsl$</code> dans la barre d'adresse, puis ouvrez Ubuntu › home › votre nom
+        d'utilisateur Ubuntu.</p>
+      <h3>Restaurer une sauvegarde</h3>
+      <p>Sur un serveur neuf : suivez le parcours d'installation jusqu'au téléchargement d'OverlayHub (<code>git clone</code>
+        et <code>cd overlayhub</code>), <strong>sans lancer <code>install.sh</code></strong>. Copiez la sauvegarde dans votre
+        dossier personnel, puis :</p>
+<pre><code>cd ~/overlayhub
+tar -xzf ~/overlayhub-sauvegarde-AAAA-MM-JJ.tar.gz
+./scripts/install.sh</code></pre>
+      <p>Remplacez <code>AAAA-MM-JJ</code> par la date du fichier. Le script garde le <code>.env</code> restauré : vos projets,
+        vos mots de passe et la clé de chaque projet reviennent à l'identique. Les adresses vMix ne restent valables que si
+        le nouveau serveur a la même adresse IP ; sinon, recopiez-les depuis l'onglet Adresses.</p>
+      <p><strong>Sauvegarde faite sous Debian ou Windows, restaurée sur un Mac</strong> : avant <code>install.sh</code>,
+        ouvrez <code>.env</code> (<code>nano .env</code>) et remplacez la ligne <code>DOZZLE_DATA=/opt/dozzle</code> par
+        <code>DOZZLE_DATA=./data/dozzle</code>. Sinon Docker refuse de démarrer (<code>mounts denied</code>).</p>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="depannage" aria-labelledby="depannage-titre">
+      <span class="etiquette">Entretien</span>
+      <h2 id="depannage-titre">Dépannage</h2>
+      <p>Pour voir ce qui se passe, ces deux commandes aident (dans le dossier <code>overlayhub</code>) :</p>
+<pre><code>docker compose ps
+docker compose logs --tail 50 api</code></pre>
+      <p>La première liste les conteneurs et leur état ; la seconde affiche les derniers messages d'OverlayHub.</p>
+
+      <dl class="depannage">
+        <dt><code>permission denied while trying to connect to the Docker daemon socket</code></dt>
+        <dd><p><strong>Debian</strong> : votre compte n'est pas encore dans le groupe <code>docker</code>. Refaites l'étape
+          « Autorisez votre compte à utiliser Docker », puis fermez votre session et reconnectez-vous.</p></dd>
+
+        <dt><code>Cannot connect to the Docker daemon</code>, ou <code>docker</code> introuvable dans Ubuntu</dt>
+        <dd><p>Docker Desktop n'est pas lancé, ou n'est pas relié à Ubuntu. Lancez Docker Desktop, attendez « Engine
+          running », puis vérifiez Settings › Resources › WSL Integration (Windows).</p></dd>
+
+        <dt><code>port is already allocated</code> ou <code>ports are not available</code></dt>
+        <dd><p>Un autre logiciel utilise déjà un port dont OverlayHub a besoin. Le numéro du port est écrit dans le message
+          (par exemple <code>0.0.0.0:80</code>). Changez le réglage correspondant dans <code>.env</code>, puis relancez
+          <code>./scripts/install.sh</code> (ou <code>docker compose up -d</code> si l'installation était déjà terminée) :</p>
+          <ul>
+            <li>port 80 : <code>HTTP_PORT=8080</code> (voir <a href="#windows">parcours Windows</a>, étape « Si le port 80 est
+              déjà pris ») ;</li>
+            <li>port 8888 : <code>DOZZLE_PORT</code>, par exemple <code>DOZZLE_PORT=8889</code> ;</li>
+            <li>ports 1935, 8554 ou 8890 (caméras) : <code>RTMP_PORT</code>, <code>RTSP_PORT</code> ou <code>SRT_PORT</code>,
+              par exemple <code>RTMP_PORT=1936</code>.</li>
+          </ul></dd>
+
+        <dt><code>ERREUR : ADMIN_PASSWORD vide, valeur d'exemple ou moins de 16 caractères dans .env</code></dt>
+        <dd><p>Le message peut aussi citer <code>MTX_PUBLISH_PASS</code> ou <code>DOZZLE_PASSWORD</code>. Ouvrez
+          <code>.env</code>, supprimez la ligne citée, enregistrez, puis relancez <code>./scripts/install.sh</code> : un
+          nouveau mot de passe sera créé.</p></dd>
+
+        <dt><code>/usr/bin/env: 'bash\r': No such file or directory</code></dt>
+        <dd><p>Les fichiers ont été copiés depuis Windows et ont pris un format de fin de ligne incompatible. Supprimez le
+          dossier et téléchargez-le à nouveau avec <code>git clone</code>, depuis le terminal Ubuntu (ou Debian, ou macOS).</p></dd>
+
+        <dt>Le panel ne s'ouvre pas depuis un autre appareil</dt>
+        <dd>
+          <ul>
+            <li>Vérifiez que les conteneurs tournent : <code>docker compose ps</code> (état <code>Up</code>).</li>
+            <li>Vérifiez l'adresse IP du serveur (elle a pu changer) et le port (<code>:8080</code> si vous l'avez changé).</li>
+            <li>Vérifiez que les deux appareils sont sur le même réseau, pas sur un réseau « invité ».</li>
+            <li>Windows : pare-feu et profil réseau « Privé » (<a href="#windows">parcours Windows</a>, dernière étape).
+              macOS : autorisez les connexions entrantes pour Docker.</li>
+          </ul>
+        </dd>
+
+        <dt>« Identifiant ou mot de passe incorrect », ou mot de passe oublié</dt>
+        <dd><p>Au premier démarrage, l'identifiant est <code>admin</code> et le mot de passe celui de
+          <code>grep ADMIN_PASSWORD .env</code>. Si vous l'avez changé puis oublié, choisissez-en un nouveau (10 caractères
+          au moins ; rien ne s'affiche pendant la saisie) :</p>
+<pre><code>docker compose exec api node src/cli.js user:passwd admin</code></pre></dd>
+
+        <dt>« Trop de tentatives, réessayez dans … min »</dt>
+        <dd><p>Après 5 erreurs de mot de passe, la connexion est bloquée 15 minutes. Pour lever le blocage tout de suite :
+          <code>docker compose restart api</code> (l'antenne reprend seule en quelques secondes).</p></dd>
+
+        <dt>« La version solo est limitée à un projet. »</dt>
+        <dd><p>En version solo, supprimez le projet existant pour en créer un autre, ou passez en version complète
+          (<a href="#reglages"><code>OVERLAYHUB_MODE=complet</code></a>).</p></dd>
+
+        <dt>L'entrée vMix reste vide</dt>
+        <dd>
+          <ul>
+            <li>Ouvrez la même adresse dans un navigateur en ajoutant <code>?debug=1</code> à la fin. « Adresse d'overlay
+              incomplète ou inconnue » signifie que l'adresse est mal copiée : recopiez-la depuis l'onglet Adresses.</li>
+            <li>Un élément n'apparaît que s'il est affiché depuis la Régie : cliquez sur <strong>Afficher</strong>.</li>
+            <li>Si l'adresse IP du serveur a changé, recopiez les adresses dans vMix (et réservez l'adresse dans la box).</li>
+          </ul>
+        </dd>
+
+        <dt>Le téléphone affiche « Lien expiré » ou « Lien invalide »</dt>
+        <dd><p>La clé de contrôle a été régénérée, ou le lien est incomplet : scannez à nouveau le QR code de l'onglet Adresses.</p></dd>
+
+        <dt>La mise à jour affiche « modifications locales non commitées »</dt>
+        <dd><p>Un fichier d'OverlayHub a été modifié dans le dossier (<code>.env</code> n'est pas concerné). La commande
+          <code>git status</code> le nomme. Pour annuler la modification :</p>
+<pre><code>git checkout -- &lt;nom du fichier&gt;</code></pre></dd>
+
+        <dt>macOS : <code>mounts denied</code> ou <code>is not shared from the host</code></dt>
+        <dd><p>Le dossier <code>overlayhub</code> est hors de votre dossier personnel. Téléchargez-le à nouveau dans
+          <code>~</code>, ou ajoutez son dossier dans Docker Desktop › Settings › Resources › File sharing.</p></dd>
+      </dl>
+      <p>Pour suivre les conteneurs depuis un navigateur, OverlayHub fournit aussi Dozzle à l'adresse
+        <code>http://&lt;adresse IP&gt;:8888/</code> (identifiant <code>admin</code>, mot de passe donné par
+        <code>grep DOZZLE_PASSWORD .env</code>).</p>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="desinstaller" aria-labelledby="desinstaller-titre">
+      <span class="etiquette">Entretien</span>
+      <h2 id="desinstaller-titre">Désinstaller</h2>
+      <div class="encadre attention">
+        <strong>Sauvegardez d'abord</strong>
+        <p>La désinstallation efface vos projets et vos médias. Faites une <a href="#sauvegarde">sauvegarde</a> si vous voulez
+          les garder.</p>
+      </div>
+      <ol class="etapes">
+        <li>
+          <p><strong>Arrêtez et supprimez les conteneurs</strong> et les images d'OverlayHub :</p>
+<pre><code>cd ~/overlayhub
+docker compose down --rmi all</code></pre>
+        </li>
+        <li>
+          <p><strong>Supprimez le dossier :</strong></p>
+<pre><code>cd ~
+rm -rf overlayhub</code></pre>
+          <p>Sous Debian, si <code>Permission denied</code> s'affiche, relancez avec <code>sudo rm -rf overlayhub</code>.</p>
+        </li>
+        <li>
+          <p><strong>Debian et Windows : supprimez le dossier de Dozzle</strong>, rangé hors du dossier
+            <code>overlayhub</code> (sur Mac, il était dans <code>data</code> et a déjà disparu) :</p>
+<pre><code>sudo rm -rf /opt/dozzle</code></pre>
+        </li>
+        <li>
+          <p><strong>Facultatif : désinstallez Docker.</strong></p>
+          <ul>
+            <li>Debian : <code>sudo apt purge docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin</code>.</li>
+            <li>Windows : Paramètres › Applications › Docker Desktop › Désinstaller. Ubuntu se désinstalle de la même façon
+              (cela efface tout son contenu).</li>
+            <li>macOS : menu de la baleine › Troubleshoot › Uninstall, puis mettez Docker à la corbeille.</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+  </main>
+</div>
+
+<footer class="pied">
+  <p>OverlayHub est un logiciel libre, sous licence AGPL-3.0. Code source :
+    <a href="https://github.com/sharin974/overlayhub-public">github.com/sharin974/overlayhub-public</a>.</p>
+</footer>
+</body>
+</html>

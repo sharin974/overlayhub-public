@@ -1,0 +1,68 @@
+# MediaMTX : reçoit les caméras et les relaie à vMix, SANS conversion.
+# Envoi (caméra)  : rtmp://<nuc>:1935/<nom>?user=<MTX_PUBLISH_USER>&pass=<MTX_PUBLISH_PASS>
+#                   srt://<nuc>:8890?streamid=publish:<nom>:<MTX_PUBLISH_USER>:<MTX_PUBLISH_PASS>
+# Lecture (vMix)  : srt://<nuc>:8890?streamid=read:<nom>   ou   rtsp://<nuc>:8554/<nom>
+logLevel: info
+logDestinations: [stdout]
+
+# Accès :
+#  - envoi (caméras) : identifiant + mot de passe obligatoires, noms de flux limités (voir « path »)
+#  - lecture (vMix) : réseaux locaux seulement (MTX_READ_IPS dans .env) ; le réseau des conteneurs
+#    Docker (172.16.0.0/12) n'y est PAS : une connexion venue d'Internet et relayée par docker-proxy
+#    apparaîtrait avec l'adresse de la passerelle Docker
+#  - API : seulement depuis les conteneurs (port non publié)
+#
+# Les identifiants ne sont pas écrits ici : docker-compose.yml les injecte depuis .env
+# (MTX_AUTHINTERNALUSERS_0_USER / _0_PASS / _1_IPS écrasent les valeurs ci-dessous).
+authMethod: internal
+authInternalUsers:
+  # 0 : caméras (Osmo, OBS…). Valeurs remplacées au démarrage par MTX_PUBLISH_USER / MTX_PUBLISH_PASS.
+  - user: camera
+    pass: remplace-par-MTX_PUBLISH_PASS
+    ips: []
+    permissions:
+      # Noms de flux acceptés : cam1 à cam99, live/osmo1 à live/osmo99, live/cam1 à live/cam99
+      - action: publish
+        path: '~^(cam[0-9]{1,2}|live/(osmo|cam)[0-9]{1,2})$'
+  # 1 : lecture sans mot de passe depuis le réseau local (vMix). IP remplacées par MTX_READ_IPS.
+  - user: any
+    pass:
+    ips: ['192.168.0.0/16', '10.0.0.0/8']
+    permissions:
+      - action: read
+  # 2 : API pour le panel (conteneur api), jamais publiée hors de Docker
+  - user: any
+    pass:
+    ips: ['127.0.0.1', '::1', '172.16.0.0/12', '10.0.0.0/8']
+    permissions:
+      - action: api
+
+api: yes
+apiAddress: :9997
+metrics: no
+pprof: no
+playback: no
+
+rtsp: yes
+rtspTransports: [tcp]
+rtspAddress: :8554
+
+rtmp: yes
+rtmpAddress: :1935
+
+srt: yes
+srtAddress: :8890
+
+# Pas utilisés pour l'instant (aperçu navigateur plus tard)
+hls: no
+webrtc: no
+moq: no
+
+pathDefaults:
+  # Une caméra déjà en ligne n'est jamais remplacée par un second envoi sur le même nom
+  # (par défaut, MediaMTX déconnecterait la caméra légitime au profit du nouvel arrivant)
+  overridePublisher: false
+
+paths:
+  # Tous les noms autorisés ci-dessus (la liste fermée est dans la permission « publish »)
+  all_others:

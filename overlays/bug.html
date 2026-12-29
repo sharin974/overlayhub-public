@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>OverlayHub — Cadre logo + partenaires seul (= /o/live?layers=bug)</title>
+  <link rel="stylesheet" href="/o/fonts/fonts.css">
+  <link rel="stylesheet" href="/o/layers/overlay.css">
+</head>
+<body>
+  <div id="stage"></div>
+  <script type="module">
+    // Cadre logo + partenaires seul (= /o/live?layers=bug)
+    // Les autres paramètres (debug=1…) sont conservés
+    const params = new URLSearchParams(location.search);
+    params.set('layers', 'bug');
+    history.replaceState(null, '', `?${params}`);
+    import('/o/live.js');
+  </script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+name: ${COMPOSE_PROJECT_NAME:-overlayhub}
+
+# Versions des images : épinglées dans .env (NODE_VERSION, NGINX_VERSION, DOZZLE_VERSION,
+# SOCKET_PROXY_VERSION, MEDIAMTX_VERSION). Mise à jour contrôlée par scripts/update.sh.
+
+services:
+  api:
+    build:
+      context: ./backend
+      args:
+        NODE_VERSION: ${NODE_VERSION:-22}
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Indian/Reunion}
+      PORT: 3000
+      DATA_DIR: /data
+      OVERLAYHUB_MODE: ${OVERLAYHUB_MODE:-complet}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD manquant dans .env}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      SESSION_HOURS: ${SESSION_HOURS:-12}
+      SESSION_MAX_HOURS: ${SESSION_MAX_HOURS:-72}
+      CONTROL_ALLOW_GET: ${CONTROL_ALLOW_GET:-false}
+      MTX_PUBLISH_USER: ${MTX_PUBLISH_USER:-camera}
+      # Affiché dans le panel (session admin) pour copier les adresses d'envoi des caméras
+      MTX_PUBLISH_PASS: ${MTX_PUBLISH_PASS:-}
+      WS_ORIGINS: ${WS_ORIGINS:-}
+      MAX_VIDEO_MB: ${MAX_VIDEO_MB:-300}
+      RTMP_PORT: ${RTMP_PORT:-1935}
+      SRT_PORT: ${SRT_PORT:-8890}
+      RTSP_PORT: ${RTSP_PORT:-8554}
+    volumes:
+      - ${DATA_DIR:-./data}:/data
+      - ./overlays:/overlays:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+      args:
+        NODE_VERSION: ${NODE_VERSION:-22}
+        NGINX_VERSION: ${NGINX_VERSION:-1.30}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    environment:
+      TZ: ${TZ:-Indian/Reunion}
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/securite.conf:/etc/nginx/overlayhub/securite.conf:ro
+      - ./nginx/csp-panel.conf:/etc/nginx/overlayhub/csp-panel.conf:ro
+      - ./nginx/proxy.conf:/etc/nginx/overlayhub/proxy.conf:ro
+      - ./overlays:/srv/o:ro
+      - ./docs/guide:/srv/guide:ro
+      - ${DATA_DIR:-./data}/media:/srv/media:ro
+
+  # Accès en LECTURE SEULE à l'API Docker pour Dozzle : liste des conteneurs, journaux, statistiques.
+  # Toute écriture (POST, exec, arrêt…) est refusée ; le socket Docker n'est monté qu'ici.
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:${SOCKET_PROXY_VERSION:-3.4}
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+      INFO: 1
+      POST: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  # Suivi léger des conteneurs (état, CPU/RAM, journaux) : http://<nuc>:8888
+  # Connexion obligatoire (DOZZLE_USER / DOZZLE_PASSWORD, users.yml créé par scripts/install.sh),
+  # limité aux conteneurs d'OverlayHub. DOZZLE_BIND=127.0.0.1 pour ne l'ouvrir qu'en local (tunnel SSH).
+  dozzle:
+    image: amir20/dozzle:${DOZZLE_VERSION:-v10.6.15}
+    restart: unless-stopped
+    depends_on:
+      - docker-proxy
+    ports:
+      - "${DOZZLE_BIND:-0.0.0.0}:${DOZZLE_PORT:-8888}:8080"
+    environment:
+      DOZZLE_NO_ANALYTICS: "true"
+      DOZZLE_REMOTE_HOST: tcp://docker-proxy:2375|${COMPOSE_PROJECT_NAME:-overlayhub}
+      DOZZLE_AUTH_PROVIDER: simple
+      DOZZLE_AUTH_TTL: 12h
+      DOZZLE_FILTER: label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:-overlayhub}
+    volumes:
+      - ${DOZZLE_DATA:-./data/dozzle}:/data
+
+  # Flux caméras -> vMix, relayés tels quels (pas de conversion : le NUC ne décode rien)
+  # Envoi : identifiant + mot de passe (MTX_PUBLISH_USER / MTX_PUBLISH_PASS) ; lecture : réseaux MTX_READ_IPS.
+  # Les variables MTX_* écrasent les valeurs de mediamtx/mediamtx.yml (utilisateurs n° 0 et 1).
+  mediamtx:
+    image: bluenviron/mediamtx:${MEDIAMTX_VERSION:-1.22.1}
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Indian/Reunion}
+      MTX_AUTHINTERNALUSERS_0_USER: ${MTX_PUBLISH_USER:-camera}
+      MTX_AUTHINTERNALUSERS_0_PASS: ${MTX_PUBLISH_PASS:?MTX_PUBLISH_PASS manquant dans .env (lancer scripts/update.sh)}
+      MTX_AUTHINTERNALUSERS_1_IPS: ${MTX_READ_IPS:-192.168.0.0/16,10.0.0.0/8}
+    ports:
+      - "${RTMP_PORT:-1935}:1935"
+      - "${SRT_PORT:-8890}:8890/udp"
+      - "${RTSP_PORT:-8554}:8554"
+    volumes:
+      - ./mediamtx/mediamtx.yml:/mediamtx.yml:ro
+
+  # Plus tard : ffmpeg-worker (conversion MP4 -> WebM, hors direct)

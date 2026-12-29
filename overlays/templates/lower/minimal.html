@@ -1,0 +1,35 @@
+<!-- Gabarit lower third « minimal » : texte blanc ombré, filet accent -->
+<div class="lt-minimal" data-out-ms="400">
+  <div class="lt-minimal__title lt-minimal--text" data-field="title"></div>
+  <div class="lt-minimal__title lt-minimal--person">
+    <span data-field="firstName"></span>
+    <span class="lt-minimal__pseudo" data-field="pseudo"></span>
+    <span data-field="lastName"></span>
+  </div>
+  <div class="lt-minimal__line"></div>
+  <div class="lt-minimal__subtitle" data-field="subtitle"></div>
+  <div class="lt-minimal__social" data-field="social"></div>
+</div>
+
+<style>
+  .lt-minimal {
+    position: absolute;
+    left: calc(var(--safe-x, 48px) + 48px);   /* 96 px en marges « stream » */
+    bottom: calc(var(--safe-y, 40px) + 130px); /* 170 px ; remonte au-dessus du quiz / du bandeau (live.js) */
+    font-family: var(--font);
+    color: #fff;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, .7);
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 400ms ease, transform 400ms ease;
+  }
+  .lt-minimal[data-kind="person"] .lt-minimal--text,
+  .lt-minimal[data-kind="text"] .lt-minimal--person { display: none; }
+  .lt-minimal__title { font-size: 46px; font-weight: 700; }
+  .lt-minimal__pseudo { color: var(--accent); }
+  .lt-minimal__line { height: 4px; width: 120px; background: var(--accent); margin: 8px 0; }
+  .lt-minimal__subtitle { font-size: 28px; }
+  .lt-minimal__social { font-size: 24px; opacity: .85; margin-top: 4px; }
+  .lt-minimal.is-in { opacity: 1; transform: none; }
+  .lt-minimal.is-out { opacity: 0; transform: translateY(8px); }
+</style>

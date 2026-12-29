@@ -1,0 +1,66 @@
+# Intégration continue : tests du back-end, build du panel, scripts shell et configuration Compose
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Back-end (tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Audit des dépendances (production)
+        run: npm audit --omit=dev --audit-level=high
+
+  panel:
+    name: Panel (build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: panel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: panel/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Tests des overlays et du panel (zones du live, contrastes, scores)
+        working-directory: .
+        run: node --test tests/ui
+      - name: Tests des scripts d'installation et de mise à jour
+        working-directory: .
+        run: node --test tests/scripts/*.test.mjs
+
+  infra:
+    name: Scripts et Compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck -x scripts/*.sh
+      - name: docker compose config
+        run: |
+          cp .env.example .env
+          for k in ADMIN_PASSWORD MTX_PUBLISH_PASS DOZZLE_PASSWORD; do
+            sed -i "s/^${k}=.*/${k}=secret-de-test-ci-0123456789/" .env
+          done
+          docker compose config --quiet

@@ -1,0 +1,61 @@
+<!-- Gabarit lower third « default » : barre accent + bloc sombre. Personne : Prénom « Pseudo » Nom / rôle / réseau -->
+<div class="lt-default" data-out-ms="450">
+  <div class="lt-default__bar"></div>
+  <div class="lt-default__text">
+    <div class="lt-default__title lt-default--text" data-field="title"></div>
+    <div class="lt-default__title lt-default--person">
+      <span data-field="firstName"></span>
+      <span class="lt-default__pseudo" data-field="pseudo"></span>
+      <span data-field="lastName"></span>
+    </div>
+    <div class="lt-default__subtitle" data-field="subtitle"></div>
+    <div class="lt-default__social">
+      <span class="lt-default__net" data-field="socialNetwork"></span>
+      <span data-field="social"></span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .lt-default {
+    position: absolute;
+    left: calc(var(--safe-x, 48px) + 48px);   /* 96 px en marges « stream » */
+    bottom: calc(var(--safe-y, 40px) + 130px); /* 170 px ; remonte au-dessus du quiz / du bandeau (live.js) */
+    display: flex;
+    align-items: stretch;
+    font-family: var(--font);
+    color: #fff;
+  }
+  .lt-default[data-kind="person"] .lt-default--text,
+  .lt-default[data-kind="text"] .lt-default--person,
+  .lt-default__social:has([data-field="social"][hidden]) { display: none; }
+
+  .lt-default__bar {
+    width: 10px;
+    background: var(--accent);
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 250ms ease;
+  }
+  .lt-default__text {
+    background: rgba(12, 14, 20, .9);
+    padding: 16px 32px 18px 24px;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 450ms cubic-bezier(.2, .8, .2, 1) 150ms;
+  }
+  .lt-default__title { font-size: 44px; font-weight: 700; line-height: 1.1; }
+  .lt-default__pseudo { color: var(--accent); }
+  .lt-default__pseudo::before { content: '« '; }
+  .lt-default__pseudo::after { content: ' »'; }
+  .lt-default__subtitle { font-size: 28px; color: #c9ced8; margin-top: 4px; }
+  .lt-default__social { display: flex; gap: 10px; align-items: center; margin-top: 8px; font-size: 24px; font-weight: 600; }
+  .lt-default__net {
+    font-size: 20px; text-transform: uppercase; letter-spacing: .08em;
+    background: var(--accent); color: #fff; padding: 3px 10px; border-radius: 6px;
+  }
+
+  .lt-default.is-in .lt-default__bar { transform: none; }
+  .lt-default.is-in .lt-default__text { clip-path: inset(0 0 0 0); }
+  .lt-default.is-out .lt-default__text { clip-path: inset(0 100% 0 0); transition-delay: 0s; transition-duration: 300ms; }
+  .lt-default.is-out .lt-default__bar { transform: scaleY(0); transition-delay: 250ms; }
+</style>

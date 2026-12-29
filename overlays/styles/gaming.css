@@ -1,0 +1,397 @@
+/* =====================================================================
+   Style de kit « Gaming » : coupes en biais, néons cyan / magenta, animations rapides.
+   Chargé par lib/kit.js après overlay.css ; chaque règle commence par html[data-kit="gaming"].
+   S'appuie sur le thème « Néon arcade » (html[data-style="neon"] d'overlay.css : fond animé des écrans,
+   halos, barre de scores avec « VS ») et le complète : formes en parallélogramme (clip-path), polices
+   Orbitron / Rajdhani, entrées en biais. Reste propre si le thème repasse en style « classique ».
+   Couleurs : uniquement les variables du thème. Texte sur un aplat : var(--panel-text) sur var(--panel)
+   ou sur une teinte mêlée au panneau, var(--team-text) sur la couleur d'équipe (scoreboard.js).
+   Animations : transform et opacity seulement ; aucune boucle propre à ce style (celles du fond néon
+   sont coupées par overlay.css en « Animations : réduites / aucune »).
+   ===================================================================== */
+
+html[data-kit="gaming"] {
+  /* Polices par défaut du style (celles du thème ou de la DA passent devant : style en ligne sur <html>) */
+  --font: "Orbitron", system-ui, sans-serif;
+  --font-body: "Rajdhani", system-ui, sans-serif;
+  --ga-cut: 18px;
+  --ga-line: color-mix(in srgb, var(--primary) 30%, transparent);
+  --ga-card: color-mix(in srgb, var(--panel) 94%, transparent);
+  --ga-muted: color-mix(in srgb, var(--panel-text) 66%, var(--panel));
+  --ga-tint: color-mix(in srgb, var(--secondary) 34%, var(--panel));
+  /* Parallélogrammes : coupe à droite en bas et à gauche en haut */
+  --ga-shape: polygon(var(--ga-cut) 0, 100% 0, calc(100% - var(--ga-cut)) 100%, 0 100%);
+  --ga-shape-r: polygon(0 0, 100% 0, calc(100% - var(--ga-cut)) 100%, 0 100%);
+  --ga-chamfer: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  /* Entrée rapide en biais, sortie encore plus brève */
+  --ga-ease: cubic-bezier(.2, .9, .1, 1);
+  --ga-in: opacity 160ms linear, transform 260ms var(--ga-ease);
+  --ga-out: opacity 140ms linear, transform 180ms cubic-bezier(.6, 0, .9, .4);
+}
+
+/* ---------- Entrées / sorties des calques : glissé en biais ---------- */
+html[data-kit="gaming"] .layer-challenge,
+html[data-kit="gaming"] .layer-topic { transform: translateX(-48px) skewX(-14deg); transition: var(--ga-out); }
+html[data-kit="gaming"] .layer-challenge.is-visible,
+html[data-kit="gaming"] .layer-topic.is-visible { transform: none; transition: var(--ga-in); }
+html[data-kit="gaming"] .layer-timer { transform: translate(-50%, -14px) skewX(-14deg); transition: var(--ga-out); }
+html[data-kit="gaming"] .layer-timer.is-visible { transform: translateX(-50%); transition: var(--ga-in); }
+html[data-kit="gaming"] .layer-audience { transform: translate(-50%, 20px) skewX(-10deg); transition: var(--ga-out), bottom 500ms var(--ease); }
+html[data-kit="gaming"] .layer-audience.is-visible { transform: translateX(-50%); transition: var(--ga-in), bottom 500ms var(--ease); }
+html[data-kit="gaming"] .layer-score { transform: translate(-50%, -18px) skewX(-12deg); transition: var(--ga-out); }
+html[data-kit="gaming"] .layer-score.is-visible { transform: translateX(-50%); transition: var(--ga-in); }
+html[data-kit="gaming"] .layer-score[data-layout="list"] { transform: translateX(-40px) skewX(-12deg); transition: var(--ga-out), top 500ms var(--ease); }
+html[data-kit="gaming"] .layer-score[data-layout="list"].is-visible { transform: none; transition: var(--ga-in), top 500ms var(--ease); }
+html[data-kit="gaming"] .layer-clock { transform: translateX(-30px) skewX(-14deg); transition: var(--ga-out), top 500ms var(--ease); }
+html[data-kit="gaming"] .layer-clock[data-pos="top-right"] { transform: translateX(30px) skewX(-14deg); }
+html[data-kit="gaming"] .layer-clock.is-visible { transform: none; transition: var(--ga-in), top 500ms var(--ease); }
+html[data-kit="gaming"] .layer-bug { transform: translateX(40px) skewX(-12deg); transition: var(--ga-out), width 650ms var(--ease); }
+html[data-kit="gaming"] .layer-bug[data-pos="top-left"] { transform: translateX(-40px) skewX(-12deg); }
+html[data-kit="gaming"] .layer-bug.is-visible { transform: none; transition: var(--ga-in), width 650ms var(--ease); }
+html[data-kit="gaming"] .layer-quiz { transform: translate(-50%, 24px) skewX(-8deg); transition: var(--ga-out), bottom 500ms var(--ease); }
+html[data-kit="gaming"] .layer-quiz.is-visible { transform: translateX(-50%); transition: var(--ga-in), bottom 500ms var(--ease); }
+
+/* ---------- Cadre logo / partenaires : parallélogramme, trait cyan en pied ---------- */
+html[data-kit="gaming"] .layer-bug { border-radius: 0; filter: none; }
+html[data-kit="gaming"] .layer-bug::before,
+html[data-kit="gaming"] .layer-bug[data-style="metal"]::before {
+  border-radius: 0; clip-path: var(--ga-shape);
+  background: var(--panel);
+  box-shadow: inset 0 -4px 0 var(--primary);
+}
+html[data-kit="gaming"] .layer-bug[data-style="metal"]::after {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 20%, transparent), transparent);
+}
+html[data-kit="gaming"] .layer-bug.is-split .bug-sep,
+html[data-kit="gaming"] .layer-bug[data-style="metal"].is-split .bug-sep {
+  width: 3px; margin: 0 28px; height: 56%; border-radius: 0;
+  background: var(--secondary); box-shadow: 0 0 calc(10px * var(--glow)) var(--secondary);
+  transform: skewX(-18deg);
+}
+html[data-kit="gaming"] .bug-wordmark { font-weight: 900; letter-spacing: .06em; text-transform: uppercase; font-size: calc(var(--bug-h, 96px) * .28); }
+
+/* ---------- Horloge / EN DIRECT ---------- */
+html[data-kit="gaming"] .layer-clock { gap: 6px; font-family: var(--font); font-size: 22px; font-weight: 700; letter-spacing: .1em; color: var(--panel-text); }
+html[data-kit="gaming"] .clock-live,
+html[data-kit="gaming"] .clock-time { padding: 9px 26px; border-radius: 0; clip-path: var(--ga-shape); box-shadow: none; }
+html[data-kit="gaming"] .clock-live { background: var(--ga-tint); }
+html[data-kit="gaming"] .clock-live i { border-radius: 0; background: var(--secondary); transform: skewX(-18deg); }
+html[data-kit="gaming"] .clock-time { background: var(--panel); box-shadow: inset 0 -3px 0 var(--primary); }
+
+/* ---------- Scores : barre en biais, chiffres sur la couleur d'équipe, « VS » au centre ---------- */
+html[data-kit="gaming"] .layer-score { font-family: var(--font); color: var(--panel-text); }
+html[data-kit="gaming"] .layer-score[data-layout="versus"] {
+  gap: 0; align-items: stretch;
+  padding: 0 calc(var(--ga-cut) + 4px);
+  border-radius: 0; clip-path: var(--ga-shape);
+  background: var(--panel);
+  box-shadow: inset 0 -4px 0 var(--ga-line);
+}
+html[data-kit="gaming"] .layer-score[data-layout="versus"] .score-label { display: none; }
+html[data-kit="gaming"] .layer-score .team,
+html[data-kit="gaming"] .layer-score[data-layout="versus"] .team {
+  height: 76px; gap: 14px; padding: 0 14px;
+  border: 0; border-radius: 0; background: none;
+}
+/* Trait d'équipe en pied (au lieu de la barre verticale du thème néon) */
+html[data-kit="gaming"] .layer-score[data-layout="versus"] .team { box-shadow: inset 0 -4px 0 var(--team); }
+html[data-kit="gaming"] .layer-score[data-layout="versus"] .team::before { display: none; }
+html[data-kit="gaming"] .layer-score[data-layout="list"] .team {
+  height: 68px; padding: 0 30px 0 26px;
+  background: var(--panel); clip-path: var(--ga-shape-r);
+  box-shadow: inset 6px 0 0 var(--team);
+}
+html[data-kit="gaming"] .layer-score[data-layout="list"] .team::before { display: none; }
+html[data-kit="gaming"] .layer-score .team-logo:not(:has(img)) { display: none; }
+html[data-kit="gaming"] .layer-score .team-name,
+html[data-kit="gaming"] .layer-score[data-layout="versus"] .team-name {
+  flex: none; font-family: var(--font-body); font-size: 30px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; max-width: 210px;
+}
+html[data-kit="gaming"] .layer-score .team-points,
+html[data-kit="gaming"] .layer-score[data-layout="versus"] .team-points {
+  min-width: 64px; height: 50px; padding: 0 12px; box-sizing: border-box;
+  display: grid; place-items: center;
+  border-radius: 0; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  background: var(--team); color: var(--team-text, var(--panel));
+  font-family: var(--font); font-size: 30px; font-weight: 900; line-height: 1;
+  box-shadow: none;
+}
+html[data-kit="gaming"] .layer-score .team-rounds,
+html[data-kit="gaming"] .layer-score[data-layout="versus"] .team-rounds { gap: 4px; }
+html[data-kit="gaming"] .layer-score .round,
+html[data-kit="gaming"] .layer-score[data-layout="versus"] .round {
+  width: 30px; height: 26px; border-radius: 0;
+  clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%);
+}
+/* Manches par défaut : biseau vert coché, biseau rouge barré, biseau sombre à jouer (les images les remplacent) */
+html[data-kit="gaming"] .layer-score .round:has(img) { clip-path: none; }
+html[data-kit="gaming"] .layer-score .round--win:not(:has(img)) { background: var(--win); }
+html[data-kit="gaming"] .layer-score .round--lose:not(:has(img)) { background: var(--lose); }
+html[data-kit="gaming"] .layer-score .round--empty { border: 0; background: color-mix(in srgb, var(--panel-text) 16%, transparent); }
+html[data-kit="gaming"] .layer-score .round--win:not(:has(img))::before {
+  content: ''; position: absolute; inset: 0; margin: auto;
+  width: 6px; height: 12px; border-radius: 0;
+  background: none; box-shadow: none;
+  border: solid var(--panel); border-width: 0 3px 3px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+html[data-kit="gaming"] .layer-score .round--win:not(:has(img))::after { content: none; }
+html[data-kit="gaming"] .layer-score .round--lose:not(:has(img))::before,
+html[data-kit="gaming"] .layer-score .round--lose:not(:has(img))::after {
+  content: ''; position: absolute; inset: 0; margin: auto;
+  width: 14px; height: 3px; border-radius: 0;
+  background: var(--panel); box-shadow: none;
+  transform: rotate(45deg);
+}
+html[data-kit="gaming"] .layer-score .round--lose:not(:has(img))::after { transform: rotate(-45deg); }
+html[data-kit="gaming"] .round.is-new { animation: ga-mark 260ms var(--ga-ease); }
+@keyframes ga-mark { from { opacity: 0; transform: translateX(-12px) skewX(-20deg); } }
+html[data-kit="gaming"] .team-points.is-bump { animation: ga-bump 300ms var(--ga-ease); }
+@keyframes ga-bump { from { transform: scale(1.35) skewX(-10deg); } }
+html[data-kit="gaming"] .layer-score[data-layout="versus"] .score-vs {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  padding: 0 22px; min-width: 0;
+  background: color-mix(in srgb, var(--panel-text) 5%, transparent);
+  border: 0; box-shadow: inset 0 -4px 0 var(--ga-line);
+}
+html[data-kit="gaming"] .score-vs strong { font-family: var(--font); font-size: 26px; font-weight: 900; color: var(--highlight); letter-spacing: .06em; }
+html[data-kit="gaming"] .score-vs span { font-family: var(--font-body); font-size: 18px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; color: var(--ga-muted); opacity: 1; }
+html[data-kit="gaming"] .layer-score[data-layout="list"] { gap: 8px; }
+html[data-kit="gaming"] .layer-score[data-layout="list"] .score-label {
+  align-self: flex-start; padding: 6px 28px 6px 16px; border-radius: 0; clip-path: var(--ga-shape-r);
+  background: var(--ga-tint); color: var(--panel-text); font-family: var(--font); font-size: 16px; font-weight: 700; letter-spacing: .14em;
+}
+
+/* ---------- Cartons (épreuve, sujet, chrono, question du public) ---------- */
+html[data-kit="gaming"] .layer-challenge,
+html[data-kit="gaming"] .layer-topic,
+html[data-kit="gaming"] .layer-timer,
+html[data-kit="gaming"] .layer-audience {
+  border: 0; border-radius: 0;
+  background: var(--panel); color: var(--panel-text);
+  box-shadow: none;
+}
+html[data-kit="gaming"] .layer-challenge {
+  padding: 10px 52px 12px 24px; clip-path: var(--ga-shape-r);
+  box-shadow: inset 6px 0 0 var(--secondary);
+}
+html[data-kit="gaming"] .challenge-label,
+html[data-kit="gaming"] .audience-label {
+  font-family: var(--font); font-size: 15px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--secondary);
+}
+html[data-kit="gaming"] .challenge-name { font-family: var(--font-body); font-size: 40px; font-weight: 700; line-height: 1.05; letter-spacing: .03em; text-transform: uppercase; }
+/* Sujet : étiquette magenta (teinte) à gauche, sujet en biais à droite */
+html[data-kit="gaming"] .layer-topic {
+  display: flex; align-items: stretch; max-width: 1000px; padding: 0;
+  clip-path: var(--ga-shape-r); box-shadow: inset 0 -3px 0 var(--secondary);
+}
+html[data-kit="gaming"] .topic-label {
+  flex: none; display: flex; align-items: center; padding: 0 22px 3px;
+  background: var(--ga-tint); color: var(--panel-text);
+  font-family: var(--font); font-size: 16px; font-weight: 900; letter-spacing: .14em;
+}
+html[data-kit="gaming"] .topic-text { padding: 10px 54px 13px 22px; font-family: var(--font-body); font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: .03em; text-transform: uppercase; }
+html[data-kit="gaming"] .layer-timer {
+  min-width: 200px; padding: 6px 34px 10px; clip-path: var(--ga-shape);
+  box-shadow: inset 0 -4px 0 var(--primary);
+}
+html[data-kit="gaming"] .timer-label { font-family: var(--font-body); font-size: 18px; font-weight: 700; letter-spacing: .16em; opacity: 1; color: var(--ga-muted); }
+html[data-kit="gaming"] .timer-digits {
+  font-family: var(--font); font-size: 48px; font-weight: 900; line-height: 1.1;
+  text-shadow: 0 0 calc(18px * var(--glow)) color-mix(in srgb, var(--primary) 70%, transparent);
+}
+html[data-kit="gaming"] .layer-timer.is-done .timer-digits { color: var(--secondary); text-shadow: 0 0 calc(18px * var(--glow)) var(--secondary); }
+html[data-kit="gaming"] .layer-audience { padding: 18px 44px 20px; clip-path: var(--ga-chamfer); box-shadow: inset 0 4px 0 var(--secondary); }
+html[data-kit="gaming"] .audience-text { font-family: var(--font-body); font-size: 38px; font-weight: 700; line-height: 1.15; margin-top: 6px; }
+html[data-kit="gaming"] .audience-author { font-family: var(--font-body); font-size: 22px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: 1; color: var(--primary); }
+
+/* ---------- Lower third « default » : lame cyan, nom en biais, rôle décalé ---------- */
+html[data-kit="gaming"] .lt-default { align-items: flex-start; color: var(--panel-text); }
+html[data-kit="gaming"] .lt-default__bar {
+  width: 14px; height: 74px; margin-right: 6px;
+  background: var(--primary); box-shadow: none;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 10px));
+  transform: scaleY(0); transform-origin: top;
+  transition: transform 140ms ease-in;
+}
+/* Le gabarit anime clip-path sur .is-in / .is-out (spécificité 0,3,0) : neutralisé ici, sinon la sortie est coupée net */
+html[data-kit="gaming"] .lt-default.is-in .lt-default__text,
+html[data-kit="gaming"] .lt-default.is-out .lt-default__text { clip-path: none; }
+html[data-kit="gaming"] .lt-default__text {
+  display: flex; flex-direction: column; align-items: flex-start;
+  padding: 0; background: none; box-shadow: none; clip-path: none; transition: none;
+}
+html[data-kit="gaming"] .lt-default__title {
+  padding: 10px 60px 12px 24px; clip-path: var(--ga-shape-r);
+  background: var(--panel); box-shadow: inset 0 -4px 0 var(--primary);
+  font-family: var(--font); font-size: 42px; font-weight: 900; line-height: 1.2; letter-spacing: .04em; text-transform: uppercase;
+}
+html[data-kit="gaming"] .lt-default__pseudo { color: var(--primary); }
+html[data-kit="gaming"] .lt-default__subtitle,
+html[data-kit="gaming"] .lt-default__social {
+  margin: 6px 0 0 26px; padding: 6px 40px 8px 20px; clip-path: var(--ga-shape-r);
+  background: var(--ga-card); box-shadow: inset 5px 0 0 var(--secondary);
+  font-family: var(--font-body); font-size: 28px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--panel-text);
+}
+html[data-kit="gaming"] .lt-default__net { border-radius: 0; background: var(--ga-tint); color: var(--panel-text); font-family: var(--font); font-size: 15px; }
+/* Animations : lame qui tombe, nom qui claque en biais, rôle juste derrière */
+html[data-kit="gaming"] .lt-default__title,
+html[data-kit="gaming"] .lt-default__subtitle,
+html[data-kit="gaming"] .lt-default__social {
+  opacity: 0; transform: translateX(-70px) skewX(-20deg);
+  transition: opacity 120ms linear, transform 160ms cubic-bezier(.6, 0, .9, .4);
+}
+html[data-kit="gaming"] .lt-default.is-in .lt-default__bar { transform: none; transition: transform 160ms var(--ga-ease); }
+html[data-kit="gaming"] .lt-default.is-in .lt-default__title { opacity: 1; transform: none; transition: opacity 120ms linear 80ms, transform 280ms var(--ga-ease) 80ms; }
+html[data-kit="gaming"] .lt-default.is-in .lt-default__subtitle,
+html[data-kit="gaming"] .lt-default.is-in .lt-default__social { opacity: 1; transform: none; transition: opacity 120ms linear 170ms, transform 280ms var(--ga-ease) 170ms; }
+html[data-kit="gaming"] .lt-default.is-out .lt-default__bar { transform: scaleY(0); transition: transform 120ms ease-in 200ms; }
+html[data-kit="gaming"] .lt-default.is-out .lt-default__title { transition-delay: 60ms; }
+
+/* ---------- Partenaires hors cadre ---------- */
+html[data-kit="gaming"] .layer-sponsors[data-mode="carousel"] { border-radius: 0; clip-path: var(--ga-chamfer); box-shadow: inset 0 3px 0 var(--primary); }
+html[data-kit="gaming"] .layer-sponsors[data-mode="ticker"] { box-shadow: inset 0 3px 0 var(--primary); }
+html[data-kit="gaming"] .sponsors-label { font-family: var(--font-body); font-weight: 700; letter-spacing: .18em; color: var(--ga-muted); opacity: 1; }
+
+/* ---------- Appel à l'action ---------- */
+html[data-kit="gaming"] .cta-card {
+  border: 0; border-radius: 0; clip-path: var(--ga-shape-r);
+  background: var(--panel); box-shadow: inset 6px 0 0 var(--primary), inset 0 -3px 0 var(--ga-line);
+}
+html[data-kit="gaming"] .cta-slide { color: var(--panel-text); padding: 0 48px 0 20px; }
+html[data-kit="gaming"] .cta-icon { border-radius: 0; clip-path: var(--ga-chamfer); box-shadow: none; }
+html[data-kit="gaming"] .cta-line { font-family: var(--font-body); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: 1; color: var(--ga-muted); }
+html[data-kit="gaming"] .cta-handle { font-family: var(--font); font-weight: 700; }
+
+/* ---------- Quiz (complète le thème néon : coins biseautés) ---------- */
+html[data-kit="gaming"] .layer-quiz { color: var(--panel-text); }
+html[data-kit="gaming"] .quiz-question {
+  border: 0; border-radius: 0; clip-path: var(--ga-chamfer);
+  background: var(--panel); box-shadow: inset 6px 0 0 var(--primary), inset 0 -3px 0 var(--ga-line);
+  font-family: var(--font); font-size: 34px; font-weight: 700;
+}
+html[data-kit="gaming"] .quiz-answer {
+  border-radius: 0; clip-path: var(--ga-shape-r); background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--ga-line);
+  font-family: var(--font-body); font-size: 34px; font-weight: 700;
+}
+html[data-kit="gaming"] .quiz-letter {
+  border-radius: 0; background: none; color: var(--primary);
+  border: 2px solid var(--primary); font-family: var(--font); font-weight: 900;
+  clip-path: var(--ga-chamfer);
+}
+html[data-kit="gaming"] .quiz-answer.is-correct { background: color-mix(in srgb, var(--win) 26%, var(--panel)); box-shadow: inset 6px 0 0 var(--win); }
+html[data-kit="gaming"] .quiz-answer.is-correct .quiz-letter { color: var(--win); border-color: var(--win); }
+
+/* ---------- Annonce plein écran : bande magenta qui traverse, nom qui claque ---------- */
+html[data-kit="gaming"] .layer-announce { overflow: hidden; }
+html[data-kit="gaming"] .layer-announce:not(.is-see-through) {
+  background:
+    linear-gradient(color-mix(in srgb, var(--primary) 6%, transparent) 1px, transparent 1px) 0 0 / 60px 60px,
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 6%, transparent) 1px, transparent 1px) 0 0 / 60px 60px,
+    var(--bg);
+}
+/* Bande et trait : entrent par la gauche en biais, sortent par la droite */
+html[data-kit="gaming"] .layer-announce::before,
+html[data-kit="gaming"] .layer-announce::after {
+  content: ''; position: absolute; left: -10%; right: -10%;
+  transform: translateX(-120%) skewY(-6deg);
+  transition: transform 200ms cubic-bezier(.6, 0, .9, .4);
+}
+html[data-kit="gaming"] .layer-announce::before { top: 38%; height: 270px; background: color-mix(in srgb, var(--secondary) 88%, transparent); }
+html[data-kit="gaming"] .layer-announce::after {
+  top: 27%; height: 12px; background: var(--primary);
+  box-shadow: 0 0 calc(30px * var(--glow)) var(--primary);
+}
+html[data-kit="gaming"] .layer-announce.is-in::before { transform: skewY(-6deg); transition: transform 300ms var(--ga-ease); }
+html[data-kit="gaming"] .layer-announce.is-in::after { transform: skewY(-6deg); transition: transform 300ms var(--ga-ease) 60ms; }
+html[data-kit="gaming"] .layer-announce.is-out::before,
+html[data-kit="gaming"] .layer-announce.is-out::after { transform: translateX(120%) skewY(-6deg); }
+html[data-kit="gaming"] .announce-content {
+  position: relative; z-index: 1; gap: 16px;
+  opacity: 0; transform: scale(1.25) skewX(-14deg);
+  transition: opacity 140ms linear, transform 180ms cubic-bezier(.6, 0, .9, .4);
+}
+html[data-kit="gaming"] .layer-announce.is-in .announce-content { opacity: 1; transform: none; transition: opacity 140ms linear 120ms, transform 320ms var(--ga-ease) 120ms; }
+html[data-kit="gaming"] .layer-announce.is-out .announce-content { opacity: 0; transform: translateX(80px) skewX(-14deg); }
+html[data-kit="gaming"] .announce-number {
+  font-family: var(--font); font-size: 38px; font-weight: 900; letter-spacing: .3em; opacity: 1;
+  color: var(--primary); text-shadow: 3px 3px 0 var(--bg), 0 0 calc(18px * var(--glow)) color-mix(in srgb, var(--primary) 70%, transparent);
+}
+html[data-kit="gaming"] .announce-name {
+  font-size: 176px; font-weight: 900; line-height: 1.02; letter-spacing: .02em; text-transform: uppercase;
+  color: var(--text); text-shadow: 7px 7px 0 var(--bg);
+}
+html[data-kit="gaming"] .announce-points {
+  padding: 8px 46px 10px; border-radius: 0; clip-path: var(--ga-shape);
+  background: var(--bg); color: var(--text); box-shadow: inset 0 -4px 0 var(--primary);
+  font-family: var(--font-body); font-size: 44px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+}
+
+/* ---------- Classement ---------- */
+html[data-kit="gaming"] .layer-ranking { background: color-mix(in srgb, var(--bg) 80%, transparent); }
+html[data-kit="gaming"] .ranking-panel {
+  border-radius: 0; clip-path: var(--ga-chamfer); padding: 36px 48px 44px;
+  box-shadow: inset 0 4px 0 var(--primary);
+  transform: translateY(-20px) skewX(-6deg); transition: transform 180ms cubic-bezier(.6, 0, .9, .4);
+}
+html[data-kit="gaming"] .layer-ranking.is-visible .ranking-panel { transform: none; transition: transform 320ms var(--ga-ease); }
+html[data-kit="gaming"] .ranking-title {
+  font-size: 48px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase;
+  text-shadow: 0 0 calc(18px * var(--glow)) color-mix(in srgb, var(--primary) 55%, transparent);
+}
+html[data-kit="gaming"] .ranking-list { gap: 10px; }
+html[data-kit="gaming"] .ranking-row {
+  height: 80px; border: 0; border-radius: 0; clip-path: var(--ga-shape-r);
+  background: color-mix(in srgb, var(--panel-text) 6%, transparent);
+  box-shadow: inset 6px 0 0 var(--team);
+}
+html[data-kit="gaming"] .ranking-rank { font-size: 38px; color: var(--primary); }
+html[data-kit="gaming"] .ranking-row:first-child .ranking-rank { color: var(--highlight); text-shadow: 0 0 calc(14px * var(--glow)) color-mix(in srgb, var(--highlight) 60%, transparent); }
+html[data-kit="gaming"] .ranking-logo { border-radius: 0; clip-path: var(--ga-chamfer); font-family: var(--font); font-size: 16px; }
+html[data-kit="gaming"] .ranking-name { font-family: var(--font-body); font-size: 38px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+html[data-kit="gaming"] .ranking-value { padding-right: 20px; }
+html[data-kit="gaming"] .ranking-value strong { font-size: 42px; }
+html[data-kit="gaming"] .ranking-value span { font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+html[data-kit="gaming"] .layer-ranking[data-density] .ranking-logo { font-size: 11px; }
+
+/* ---------- Écrans intro / pause / fin (le fond animé vient du thème néon) ---------- */
+html[data-kit="gaming"] .screen { isolation: isolate; }
+/* Bandes en biais (sous le fond animé et sous .screen-bg) */
+html[data-kit="gaming"] .screen::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background:
+    linear-gradient(120deg, transparent 56%, color-mix(in srgb, var(--secondary) 14%, transparent) 56% 68%, transparent 68%),
+    linear-gradient(120deg, transparent 18%, color-mix(in srgb, var(--primary) 10%, transparent) 18% 29%, transparent 29%);
+}
+html[data-kit="gaming"] .screen-ring { display: none; }
+html[data-kit="gaming"] .screen-logo { max-width: 600px; max-height: 180px; }
+html[data-kit="gaming"] .screen-title { font-weight: 900; text-transform: uppercase; }
+html[data-kit="gaming"] .screen-title .title-a,
+html[data-kit="gaming"] .screen.is-result .screen-title:not([style*="--team"]) .title-a {
+  text-shadow:
+    5px 5px 0 var(--secondary),
+    0 0 calc(30px * var(--glow)) color-mix(in srgb, var(--team, var(--primary)) 60%, transparent);
+}
+html[data-kit="gaming"] .screen-title .title-b { text-shadow: 5px 5px 0 var(--bg), 0 0 calc(30px * var(--glow)) color-mix(in srgb, var(--primary) 60%, transparent); }
+html[data-kit="gaming"] .screen-subtitle { font-family: var(--font-body); font-size: 36px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; opacity: .85; }
+html[data-kit="gaming"] .screen-eyebrow::before { transform: skewX(-18deg); }
+html[data-kit="gaming"] .screen-teams { font-size: 40px; font-weight: 900; }
+html[data-kit="gaming"] .st-vs {
+  padding: 4px 18px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  background: color-mix(in srgb, var(--highlight) 22%, var(--bg)); text-shadow: none;
+}
+html[data-kit="gaming"] .cd-num,
+html[data-kit="gaming"][data-style="neon"] .cd-num {
+  border-radius: 0; clip-path: var(--ga-chamfer);
+  border: 2px solid color-mix(in srgb, var(--primary) 60%, transparent);
+  box-shadow: inset 0 -5px 0 var(--secondary);
+  font-family: var(--font); font-weight: 900;
+}
+html[data-kit="gaming"] .cd-lbl { font-family: var(--font-body); font-weight: 700; letter-spacing: .3em; }
+html[data-kit="gaming"] .screen-sponsors[data-style="frame"] img,
+html[data-kit="gaming"][data-style="neon"] .screen-sponsors[data-style="frame"] img { border-radius: 0; clip-path: var(--ga-chamfer); }
+/* Entrée des écrans : le bloc de texte arrive en biais (une seule fois) */
+html[data-kit="gaming"] .screen-content { animation: ga-screen-in 420ms var(--ga-ease) both; }
+@keyframes ga-screen-in { from { opacity: 0; transform: translateX(-60px) skewX(-12deg); } }

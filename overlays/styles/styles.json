@@ -1,0 +1,32 @@
+{
+  "mignon": {
+    "label": "Mignon",
+    "description": "Formes arrondies, pastel, petits rebonds",
+    "theme": {
+      "primary": "#ff8fab", "secondary": "#7bdcb5", "highlight": "#b8b5ff", "bg": "#fff6e9",
+      "text": "#3d2c4e", "panel": "#ffffff", "panelText": "#3d2c4e", "countdown": "#ffffff",
+      "countdownText": "#3d2c4e", "win": "#2fb67c", "lose": "#ef5d7a",
+      "font": "Fredoka", "fontBody": "Nunito", "style": "classic"
+    }
+  },
+  "corporate": {
+    "label": "Corporate",
+    "description": "Lignes sobres, bleu nuit et or, fondus discrets",
+    "theme": {
+      "primary": "#c9a227", "secondary": "#132d52", "highlight": "#c9a227", "bg": "#0b1f3a",
+      "text": "#ffffff", "panel": "#0b1f3a", "panelText": "#ffffff", "countdown": "#132d52",
+      "countdownText": "#ffffff", "win": "#3fae6a", "lose": "#d9534f",
+      "font": "Montserrat", "fontBody": "Inter", "style": "classic"
+    }
+  },
+  "gaming": {
+    "label": "Gaming",
+    "description": "Coupes en biais, néons, animations rapides",
+    "theme": {
+      "primary": "#00e5ff", "secondary": "#ff2d8a", "highlight": "#ffe14d", "bg": "#0b0f1a",
+      "text": "#ffffff", "panel": "#111827", "panelText": "#ffffff", "countdown": "#111827",
+      "countdownText": "#00e5ff", "win": "#00e676", "lose": "#ff2d55",
+      "font": "Orbitron", "fontBody": "Rajdhani", "style": "neon"
+    }
+  }
+}
