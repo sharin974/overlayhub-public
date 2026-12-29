@@ -1,0 +1,8 @@
+# shellcheck shell=sh
+# MAX_IMPORT_MB invalide : nginx ne démarrerait pas (panel et overlays coupés). Repli 2048, comme l'api
+case "${MAX_IMPORT_MB:-}" in
+  '' | *[!0-9]* | 0*)
+    echo "ATTENTION : MAX_IMPORT_MB invalide (nombre entier de Mo attendu), 2048 utilisé" >&2
+    export MAX_IMPORT_MB=2048
+    ;;
+esac

@@ -2,7 +2,7 @@
 // Console du direct : une tuile par calque (nom, ce qui est à l'antenne, Afficher / À L'ANTENNE, Précédent / Suivant).
 // L'édition se fait dans l'onglet Habillage.
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { live, run, busy, assetAction, currentProject, useTimerView, pilot } from '../api.js';
+import { live, run, busy, assetAction, currentProject, useTimerView, pilot, showChat } from '../api.js';
 import { hasLayer, consoleTile, TILE_LABELS, participantWords } from '../kits.js';
 import Icon from './Icon.vue';
 
@@ -33,6 +33,9 @@ const audienceOn = computed(() => (A.value.audience?.visible
 const audienceNext = computed(() =>
   live.audience.find((q) => q.id === A.value.audience?.config.current) || live.audience[0] || null);
 const excerpt = (text, n = 48) => (text.length > n ? `${text.slice(0, n - 1).trimEnd()}…` : text);
+// Chat : message à l'antenne, sinon celui que « Afficher » mettra (le courant, sinon le plus récent : chat.js)
+const chatCurrent = computed(() => live.chat.find((m) => m.id === A.value.chat?.config.current) || null);
+const chatNext = computed(() => chatCurrent.value || live.chat[0] || null);
 // Style de kit : sans image, le nom du projet tient lieu de logo
 const kitStyle = computed(() => !!currentProject.style && currentProject.style !== 'classique');
 const SPONSOR_MODES = { bug: 'dans le cadre du logo', carousel: 'carrousel', ticker: 'bandeau défilant' };
@@ -83,6 +86,15 @@ const tiles = computed(() => {
       audienceOn.value ? audienceOn.value.text
         : audienceNext.value ? `Prête : ${excerpt(audienceNext.value.text)}` : 'Aucune question',
       !live.audience.length, { target: audienceNext.value && excerpt(audienceNext.value.text) }),
+    layer('chat', TILE_LABELS.chat, a.chat?.visible,
+      a.chat?.visible && chatCurrent.value ? chatCurrent.value.text
+        : chatNext.value ? `Prêt : ${excerpt(chatNext.value.text)}` : 'Aucun message',
+      !live.chat.length, {
+        target: chatNext.value && excerpt(chatNext.value.text),
+        // « Afficher » envoie le message annoncé, pas « le dernier au moment du clic »
+        run: a.chat?.visible ? null : () => run(() => showChat(chatNext.value.id), 'chat:toggle'),
+        steady: !a.chat?.visible,
+      }),
     layer('logo', 'Logo / cadre', a.logo?.visible,
       a.logo?.url ? (a.logo.config.position === 'top-left' ? 'Haut gauche' : 'Haut droite')
         : kitStyle.value ? 'Nom du projet (sans logo)' : 'Aucune image (Habillage)',
@@ -101,6 +113,7 @@ const buttonLabel = (t) => (t.on ? `À l’antenne : ${t.verb} ${t.name}`
   : `${t.idleLabel || `${t.idle} ${t.name}`}${t.target ? ` : ${t.target}` : ''}`);
 
 // Raccourcis clavier (désactivés par défaut : une touche = une action à l'antenne)
+const hasLower = computed(() => hasLayer(currentProject.layers, 'lower'));
 const hasQuiz = computed(() => hasLayer(currentProject.layers, 'quiz'));
 const keys = ref(localStorage.getItem('overlayhub-shortcuts') === '1');
 watch(keys, (v) => localStorage.setItem('overlayhub-shortcuts', v ? '1' : '0'));
@@ -109,10 +122,10 @@ function onKey(e) {
   const t = e.target;
   if (t.closest?.('input, select, textarea, [contenteditable="true"]')) return;
   const map = {
-    n: () => live.lowerthirds.length && act('lower', 'next'),
-    p: () => live.lowerthirds.length && act('lower', 'prev'),
-    h: () => live.lowerthird && act('lower', 'hide'),
-    // Quiz : seulement si le type de projet en a un
+    // Lower third et quiz : seulement si le projet les propose
+    n: () => hasLower.value && live.lowerthirds.length && act('lower', 'next'),
+    p: () => hasLower.value && live.lowerthirds.length && act('lower', 'prev'),
+    h: () => hasLower.value && live.lowerthird && act('lower', 'hide'),
     q: () => hasQuiz.value && (live.quiz.visible || live.questions.length) && act('quiz', 'toggle'),
     r: () => hasQuiz.value && quizCurrent.value && !live.quiz.reveal && act('quiz', 'reveal'),
   };
@@ -131,18 +144,18 @@ onUnmounted(() => window.removeEventListener('keydown', onKey));
       <h2>Éléments</h2>
       <label v-if="!pilot.key" class="console-keys push"><input v-model="keys" type="checkbox"> Raccourcis clavier</label>
     </div>
-    <p v-if="keys && !pilot.key" class="shortcuts">
-      <kbd>N</kbd> lower suivant · <kbd>P</kbd> précédent · <kbd>H</kbd> masquer le lower<template v-if="hasQuiz"> · <kbd>Q</kbd> quiz · <kbd>R</kbd> révéler</template>
+    <p v-if="keys && !pilot.key && (hasLower || hasQuiz)" class="shortcuts">
+      <template v-if="hasLower"><kbd>N</kbd> lower suivant · <kbd>P</kbd> précédent · <kbd>H</kbd> masquer le lower</template><template v-if="hasLower && hasQuiz"> · </template><template v-if="hasQuiz"><kbd>Q</kbd> quiz · <kbd>R</kbd> révéler</template>
     </p>
 
     <ul class="console-tiles">
       <li v-for="t in tiles" :key="t.key" class="console-tile" :class="{ onair: t.on, wide: t.wide }">
         <span class="console-name">
-          <strong>{{ t.name }} <span v-if="t.outside" class="tag" title="Calque hors du type de projet, mis à l’antenne par Companion">hors kit</span></strong>
-          <span class="console-detail" :class="{ stale: off }">{{ t.detail }}</span>
+          <strong>{{ t.name }} <span v-if="t.outside" class="tag" title="Élément non activé pour ce projet, mis à l’antenne autrement (Companion) : masquez-le ici">hors kit</span></strong>
+          <span class="console-detail" :class="{ stale: off, steady: t.steady }">{{ t.detail }}</span>
         </span>
         <button type="button" class="console-toggle" :class="t.on ? 'live' : 'ghost'" :aria-label="buttonLabel(t)"
-          :disabled="lock(t.key, t.action) || (!t.on && t.empty)" @click="act(t.key, t.action)">
+          :disabled="lock(t.key, t.action) || (!t.on && t.empty)" @click="t.run ? t.run() : act(t.key, t.action)">
           {{ t.on ? 'À l’antenne' : t.idle }}
         </button>
 

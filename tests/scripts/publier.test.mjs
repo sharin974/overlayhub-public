@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -80,6 +80,8 @@ function montage(t) {
   ecrire(prive, FICHIERS);
   git(prive, 'add', '-A', '-f');
   git(prive, 'update-index', '--chmod=+x', 'scripts/publier.sh', 'scripts/install.sh');
+  // sous Linux, Git compare aussi les droits sur disque (core.filemode)
+  for (const s of ['scripts/publier.sh', 'scripts/install.sh']) chmodSync(join(prive, s), 0o755);
   git(prive, 'commit', '-q', '-m', 'Travail privé');
   ecrire(prive, { '.env': 'ADMIN_PASSWORD=secret\n', 'brouillon.txt': 'non suivi\n' });
   git(base, 'init', '-q', '--bare', distant);
@@ -162,6 +164,7 @@ test('version suivante : nouveau commit au-dessus, suppressions et droits réper
   ecrire(m.prive, { 'app/neuf.js': 'export const b = 2;\n' });
   m.committer('Suite');
   m.git(m.prive, 'update-index', '--chmod=-x', 'scripts/install.sh');
+  chmodSync(join(m.prive, 'scripts/install.sh'), 0o644);
   m.git(m.prive, 'commit', '-q', '-m', 'Droits');
   m.reussir('1.1.0');
 

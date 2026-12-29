@@ -67,10 +67,16 @@ export function loadConfig(env) {
       srt: Number(env.SRT_PORT || 8890),
       rtsp: Number(env.RTSP_PORT || 8554),
     },
+    // Tableau d'état : adresses internes (réseau Compose) et projet dont on surveille les conteneurs
+    dockerProxyUrl: env.DOCKER_PROXY_URL || 'http://docker-proxy:2375',
+    nginxUrl: env.NGINX_URL || 'http://nginx',
+    composeProject: env.COMPOSE_PROJECT_NAME || 'overlayhub',
     // Identifiant et mot de passe d'envoi des caméras : renvoyés UNIQUEMENT au panel connecté (route
     // admin /api/streams) pour afficher des adresses prêtes à copier ; jamais dans l'état public
     streamPublishUser: env.MTX_PUBLISH_USER || 'camera',
     streamPublishPass: env.MTX_PUBLISH_PASS || '',
+    // Fichier .ohub téléversé : limite en Mo (nginx.conf doit suivre la même valeur)
+    maxImportMb: Math.max(1, Number(env.MAX_IMPORT_MB) || 2048),
     // Vidéos de fond (WebM) : limite en Mo, réglable dans .env
     maxVideoBytes: Math.max(1, Number(env.MAX_VIDEO_MB) || 300) * 1024 * 1024,
   };

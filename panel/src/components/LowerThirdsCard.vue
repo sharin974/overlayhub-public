@@ -94,7 +94,7 @@ const line = (lt) => (lt.kind === 'person'
           <strong>{{ lt.title }}</strong>
           <span class="muted">{{ line(lt) }}</span>
         </div>
-        <span class="tag" title="Numéro pour Companion : /api/control/&lt;clé&gt;/lowerthird/&lt;n°&gt;/show (onglet Adresses)">n° {{ lt.id }}</span>
+        <span class="tag" title="Numéro pour Companion : /api/control/&lt;clé&gt;/lowerthird/&lt;n°&gt;/show (onglet Pilotage)">n° {{ lt.id }}</span>
         <template v-if="props.edit">
           <span class="tag">{{ lt.template }}</span>
           <button class="ghost icon" :aria-label="`Modifier ${lt.title}`" title="Modifier" @click="edit(lt)"><Icon name="edit" /></button>

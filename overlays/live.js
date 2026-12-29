@@ -1,5 +1,5 @@
 // Écran principal du live : cadre logo/partenaires, horloge, scores, quiz, partenaires (carrousel/ticker), lower thirds,
-// Jeux IRL (carton d'épreuve, chrono, annonce plein écran, classement), talkshow (sujet, question du public)
+// Jeux IRL (carton d'épreuve, chrono, annonce plein écran, classement), talkshow (sujet, question du public), message du chat
 import { connect, applyTheme } from '/o/lib/client.js';
 import { computeLayout } from '/o/lib/layout.js';
 import { applyKitStyle, applyLayout, positionWrapper } from '/o/lib/kit.js';
@@ -14,11 +14,12 @@ import { createChallenge } from '/o/layers/challenge.js';
 import { createTimer } from '/o/layers/timer.js';
 import { createTopic } from '/o/layers/topic.js';
 import { createAudience } from '/o/layers/audience.js';
+import { createChat } from '/o/layers/chat.js';
 import { createAnnounce } from '/o/layers/announce.js';
 import { createRanking } from '/o/layers/ranking.js';
 
 // ?layers=bug,lower pour n'afficher que certains calques (inputs vMix séparés) : bug, clock, score, quiz, lower, sponsors, cta,
-// challenge, timer, announce, ranking, topic, audience
+// challenge, timer, announce, ranking, topic, audience, chat
 const wanted = new URLSearchParams(location.search).get('layers')?.split(',');
 const on = (name) => !wanted || wanted.includes(name);
 
@@ -43,12 +44,13 @@ const lower = optional('lower', 'lower', createLower, { show: noop, hide: noop }
 const bug = layer('bug', 'logo', createBug);
 const clock = optional('clock', 'clock', createClock, noop);
 const cta = optional('cta', 'cta', createCta, noop);
-const idle = { setAsset: noop, setChallenges: noop, setTeams: noop, setScoreboard: noop, setQuestions: noop };
+const idle = { setAsset: noop, setChallenges: noop, setTeams: noop, setScoreboard: noop, setQuestions: noop, setMessages: noop };
 // Carton d'épreuve : sert au placement des scores en liste, donc toujours créé (fantôme s'il n'est pas demandé)
 const challenge = layer('challenge', 'challenge', createChallenge);
 const timer = optional('timer', 'timer', createTimer, idle);
 const topic = optional('topic', 'topic', createTopic, idle);
 const audience = optional('audience', 'audience', createAudience, idle);
+const chat = optional('chat', 'chat', createChat, idle);
 // Plein écran, au-dessus de tout (créés en dernier, directement dans la scène, sans position réglable)
 const ranking = on('ranking') ? createRanking(stage) : idle;
 const announce = on('announce') ? createAnnounce(stage) : idle;
@@ -60,6 +62,7 @@ let safe = 'stream';
 const quizBox = stage.querySelector('.layer-quiz');
 const scoreBox = score.element;
 const challengeBox = challenge.element;
+const chatBox = stage.querySelector('.layer-chat'); // absent si le calque n'est pas demandé
 let layoutQueued = false;
 
 function layout() {
@@ -79,6 +82,7 @@ function layout() {
     bug: bug.info(),
     clockPos,
     challenge: { visible: challengeBox.classList.contains('is-visible'), height: challengeBox.offsetHeight },
+    chatHeight: chatBox?.offsetHeight || 0,
     safeX: tv ? 96 : 48,
     safeY: tv ? 54 : 40,
   });
@@ -87,6 +91,7 @@ function layout() {
   stage.style.setProperty('--clock-top', `${l.clockTop}px`);
   stage.style.setProperty('--left-top', `${l.leftColumnTop}px`);
   stage.style.setProperty('--score-list-top', `${l.scoreListTop}px`);
+  stage.style.setProperty('--chat-max-bottom', `${l.chatMaxBottom}px`);
   bug.setMaxWidth(l.bugMaxWidth);
 }
 // Regroupe les demandes sur une image (plusieurs messages d'affilée)
@@ -101,6 +106,7 @@ if (window.ResizeObserver) {
   if (quizBox) ro.observe(quizBox);
   if (scoreBox) ro.observe(scoreBox);
   ro.observe(challengeBox);
+  if (chatBox) ro.observe(chatBox);
 }
 
 function onAsset(a) {
@@ -115,6 +121,7 @@ function onAsset(a) {
   else if (a.key === 'ranking') ranking.setAsset(a);
   else if (a.key === 'topic') topic.setAsset(a);
   else if (a.key === 'audience') audience.setAsset(a);
+  else if (a.key === 'chat') chat.setAsset(a);
   relayout();
 }
 
@@ -149,6 +156,7 @@ connect({
     onChallenges(s.challenges);
     ranking.setTeams(s.teams);
     audience.setQuestions(s.audience);
+    chat.setMessages(s.chat);
     Object.values(s.assets).forEach(onAsset);
     bug.setSponsors(s.sponsors);
     sponsors.setSponsors(s.sponsors);
@@ -163,6 +171,7 @@ connect({
   'teams:update': (l) => { score.setTeams(l); ranking.setTeams(l); relayout(); },
   'challenges:update': onChallenges,
   'audience:update': (l) => audience.setQuestions(l),
+  'chat:update': (l) => chat.setMessages(l),
   'quiz:update': (d) => onQuiz(d.live),
   'lowerthird:show': (lt) => lower.show(lt),
   'lowerthird:hide': () => lower.hide(),

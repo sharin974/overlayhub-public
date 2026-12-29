@@ -20,7 +20,7 @@ function challengeRow(eventId, id) {
   return row;
 }
 
-function fields(body) {
+export function fields(body) {
   const out = {};
   if (typeof body?.name === 'string') out.name = body.name.trim().slice(0, 60);
   if (body?.points !== undefined) {

@@ -11,11 +11,20 @@ const GET_REFUSED = 'GET désactivé : utilisez POST dans Companion (ou CONTROL_
 // Clés inconnues : 20 échecs par minute => 5 min de blocage de l'adresse IP
 const keyLimiter = createFailureLimiter({ max: 20, windowMs: 60 * 1000, blockMs: 5 * 60 * 1000 });
 
+// Heure du dernier appel Companion de chaque projet, en mémoire (tableau d'état)
+const lastCalls = new Map();
+export const lastCompanionCall = (projectId) => lastCalls.get(projectId) ?? null;
+export const forgetCompanionCall = (projectId) => lastCalls.delete(projectId);
+
+// Le téléphone de pilotage passe par les mêmes routes : il n'est pas Companion
+const fromPilot = (req) => req.headers['x-overlayhub-pilote'] === '1' || !!req.routeOptions.config.pilot;
+
 // preHandler : pose req.project d'après la clé. La bonne clé passe toujours, même pendant un blocage.
 export async function loadControlProject(req, reply) {
   const project = projectByControlKey(req.params.ckey);
   if (project) {
     req.project = project;
+    if (!fromPilot(req)) lastCalls.set(project.id, Date.now());
     return;
   }
   const wait = keyLimiter.blockedFor(req.ip);
@@ -27,12 +36,14 @@ export async function loadControlProject(req, reply) {
 }
 
 // suffix : chemin après la clé, par exemple '/:key/:action'
-export function controlRoute(app, suffix, handler) {
+// pilot : route réservée au téléphone de pilotage, jamais comptée comme un appel Companion
+export function controlRoute(app, suffix, handler, { pilot = false } = {}) {
   const url = `/api/control/:ckey${suffix}`;
-  app.post(url, { preHandler: loadControlProject }, handler);
+  const options = { preHandler: loadControlProject, config: { pilot } };
+  app.post(url, options, handler);
   if (config.controlAllowGet) {
     // Pas de route HEAD implicite : un HEAD (sonde, préchargement) exécuterait l'action
-    app.get(url, { preHandler: loadControlProject, exposeHeadRoute: false }, handler);
+    app.get(url, { ...options, exposeHeadRoute: false }, handler);
   } else {
     app.get(url, async (req, reply) => reply.code(405).header('Allow', 'POST').send({ error: GET_REFUSED }));
   }

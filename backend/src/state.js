@@ -195,6 +195,13 @@ export function listAudience(eventId) {
   return db.prepare('SELECT id, author, text FROM audience_questions WHERE event_id = ? ORDER BY position, id').all(eventId);
 }
 
+// ---------- Messages du chat (plus récent d'abord) ----------
+
+export function listChat(eventId) {
+  return db.prepare(`SELECT id, platform, author, text, received_at AS receivedAt
+    FROM chat_messages WHERE event_id = ? ORDER BY id DESC`).all(eventId);
+}
+
 // ---------- État complet ----------
 
 // État PUBLIC d'un projet (WebSocket /ws?p=… et GET /api/state/:publicKey, sans authentification) :
@@ -214,5 +221,6 @@ export function fullState(projectId) {
     teams: listTeams(event.id),
     challenges: listChallenges(event.id),
     audience: listAudience(event.id),
+    chat: listChat(event.id),
   };
 }

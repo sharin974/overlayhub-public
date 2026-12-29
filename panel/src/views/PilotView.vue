@@ -1,29 +1,36 @@
 <script setup>
 // Pilotage par téléphone (#/pilote/<clé>) : sans compte ni barre du panel, les tuiles de la Régie sur une colonne
-import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { live, ui, currentProject, pilot, forgetPilot } from '../api.js';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { live, ui, currentProject, pilot, forgetPilot, getPilotHealth } from '../api.js';
+import { useHealth, healthTime } from '../health.js';
 import { route, go } from '../router.js';
 import { hasLayer } from '../kits.js';
 import DirectConsole from '../components/DirectConsole.vue';
 import LowerThirdsCard from '../components/LowerThirdsCard.vue';
 import AudienceCard from '../components/AudienceCard.vue';
+import ChatCard from '../components/ChatCard.vue';
 import QuizCard from '../components/QuizCard.vue';
 import TeamsCard from '../components/TeamsCard.vue';
 import ChallengesCard from '../components/ChallengesCard.vue';
 import TimerCard from '../components/TimerCard.vue';
 import ThemeToggle from '../components/ThemeToggle.vue';
+import LostBanner from '../components/LostBanner.vue';
 import Icon from '../components/Icon.vue';
 
 // Une clé hors format dans l'adresse n'est jamais envoyée au serveur ; « idle » : aucune clé à essayer
 const state = computed(() => (route.invalid ? 'invalid' : pilot.state));
 const ready = computed(() => state.value === 'ready');
 const MESSAGES = {
-  idle: 'Scannez le QR code de l’onglet Adresses du projet.',
+  idle: 'Scannez le QR code de l’onglet Pilotage du projet.',
   loading: 'Chargement…',
-  invalid: 'Lien invalide : scannez à nouveau le QR code (onglet Adresses du projet).',
+  invalid: 'Lien invalide : scannez à nouveau le QR code (onglet Pilotage du projet).',
   expired: 'Lien expiré ou clé régénérée. Demandez un nouveau QR code.',
   deleted: 'Projet supprimé.',
 };
+
+// Sorties perdues seulement (le bandeau) ; rien sans session de pilotage ouverte
+const { health, refresh, clear } = useHealth(() => (ready.value ? getPilotHealth() : null));
+watch(() => [ready.value, pilot.key], () => { clear(); refresh(); });
 
 // Mêmes cartes que la Régie (ProjectView.vue)
 const has = (key) => hasLayer(currentProject.layers, key);
@@ -78,12 +85,13 @@ onUnmounted(() => {
 <template>
   <div class="pilot">
     <header class="topbar">
+      <LostBanner v-if="ready" :lost="health.data?.lost" :now="healthTime(health)" />
       <div class="topbar-row">
         <h1 tabindex="-1">{{ ready ? currentProject.name : 'Pilotage' }}</h1>
         <ThemeToggle />
         <p v-if="ready" class="pilot-status">
           <span class="link" :class="{ on: live.connected }" role="status" aria-live="polite">{{ live.connected ? 'Connecté' : 'Hors ligne' }}</span>
-          <span v-if="live.connected" class="pill mono" title="Sorties (vMix, aperçus) connectées à ce projet">
+          <span v-if="live.connected" class="pill mono" title="Sorties (vMix, pages d’overlay ouvertes) connectées à ce projet">
             {{ live.clients }} sortie{{ live.clients > 1 ? 's' : '' }} vMix
           </span>
         </p>
@@ -112,6 +120,7 @@ onUnmounted(() => {
         <DirectConsole />
         <LowerThirdsCard v-if="has('lower')" :edit="false" />
         <AudienceCard v-if="has('audience')" :edit="false" />
+        <ChatCard v-if="has('chat')" :edit="false" />
         <QuizCard v-if="has('quiz')" :edit="false" />
         <TeamsCard v-if="has('scoreboard')" :edit="false" />
         <ChallengesCard v-if="hasChallenges" :edit="false" />

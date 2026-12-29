@@ -59,7 +59,7 @@ const settle = () => new Promise((r) => setImmediate(r));
 test('WebSocket ouvert avec la clé du projet', (t) => {
   const b = browser(t, `/o/${KEY}/live`);
   connect({});
-  assert.equal(b.sockets[0].url, `ws://regie/ws?p=${KEY}`);
+  assert.equal(b.sockets[0].url, `ws://regie/ws?p=${KEY}&page=live`);
 });
 
 test('sans clé : rien n\'est ouvert ni affiché, message en mode debug', (t) => {
@@ -109,6 +109,18 @@ test('api arrêtée : voyant d\'attente habituel et reconnexion', async (t) => {
   assert.equal(b.lights[0].textContent, 'En attente du serveur…');
   t.mock.timers.tick(500);
   assert.equal(b.sockets.length, 2);
+});
+
+test('nom de la sortie (?nom=) transmis au serveur, encodé', (t) => {
+  const b = browser(t, `/o/${KEY}/lower.html`, { search: '?nom=Cam%C3%A9ra%20salle%26co' });
+  connect({});
+  assert.equal(b.sockets[0].url, `ws://regie/ws?p=${KEY}&page=lower&nom=Cam%C3%A9ra%20salle%26co`);
+});
+
+test('page d\'essai (?essai=1, ouverte depuis le panel) signalée au serveur', (t) => {
+  const b = browser(t, `/o/${KEY}/pause`, { search: '?essai=1' });
+  connect({});
+  assert.equal(b.sockets[0].url, `ws://regie/ws?p=${KEY}&page=pause&essai=1`);
 });
 
 // Sans Docker : la règle de nginx est relue (accolades = guillemets obligatoires) et rejouée en JS

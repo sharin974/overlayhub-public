@@ -126,6 +126,52 @@ test('PATCH : nom et thème contrôlés, projet d\'un autre introuvable', async 
   assert.equal(other.json().error, 'Projet introuvable');
 });
 
+test('PATCH layers : liste contrôlée, dédoublonnée et ordonnée ; null revient au type ; la copie la garde', async () => {
+  const p = (await create(alice.token, { name: 'Éléments', type: 'talkshow' })).json();
+  const patch = (layers) => call(alice.token, 'PATCH', `/api/projects/${p.id}`, { layers });
+  assert.deepEqual((await patch(['chat', 'lower', 'chat'])).json().layers, ['lower', 'chat']);
+  for (const bad of [['inconnu'], 'lower', [1]]) assert.equal((await patch(bad)).statusCode, 400, JSON.stringify(bad));
+  assert.deepEqual((await list(alice.token)).perso.find((x) => x.id === p.id).layers, ['lower', 'chat']);
+  const copy = (await create(alice.token, { name: 'Éléments copie', from: p.id })).json();
+  assert.deepEqual(copy.layers, ['lower', 'chat']);
+  assert.deepEqual((await patch([])).json().layers, []);
+  assert.deepEqual((await patch(null)).json().layers, p.layers);
+  assert.equal(db.prepare('SELECT layers FROM events WHERE id = ?').pluck().get(p.id), null);
+});
+
+test('PATCH layers : un élément retiré quitte l\'antenne, son contenu reste', async () => {
+  const p = (await create(alice.token, { name: 'Antenne', type: 'talkshow' })).json();
+  const qid = db.prepare("INSERT INTO audience_questions (event_id, author, text, position) VALUES (?, 'Léa', 'Ça va ?', 0)")
+    .run(p.id).lastInsertRowid;
+  db.prepare("UPDATE assets SET visible = 1, config = json_set(config, '$.current', ?) WHERE event_id = ? AND key = 'audience'")
+    .run(qid, p.id);
+  const messages = [];
+  const ws = await app.injectWS(`/ws?p=${p.publicKey}`, {}, { onInit: (w) => w.on('message', (d) => messages.push(JSON.parse(d.toString()))) });
+  const res = await call(alice.token, 'PATCH', `/api/projects/${p.id}`, { layers: p.layers.filter((k) => k !== 'audience') });
+  assert.equal(res.statusCode, 200);
+  await new Promise((r) => setTimeout(r, 20));
+  ws.terminate();
+  assert.equal(db.prepare("SELECT visible FROM assets WHERE event_id = ? AND key = 'audience'").pluck().get(p.id), 0);
+  assert.ok(messages.some((m) => m.type === 'asset:update' && m.data.key === 'audience' && m.data.visible === false));
+  assert.equal(db.prepare('SELECT COUNT(*) FROM audience_questions WHERE event_id = ?').pluck().get(p.id), 1);
+});
+
+test('PATCH layers : pas de relance automatique d\'un appel à l\'action retiré', async (t) => {
+  const { startCta } = await import('../src/cta.js');
+  const p = (await create(alice.token, { name: 'Relance', type: 'talkshow' })).json();
+  db.prepare("UPDATE assets SET config = json_set(config, '$.every', 1, '$.twitch', 'chaine') WHERE event_id = ? AND key = 'cta'").run(p.id);
+  const visible = () => db.prepare("SELECT visible FROM assets WHERE event_id = ? AND key = 'cta'").pluck().get(p.id);
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: Date.now() });
+  const stop = startCta();
+  t.after(stop);
+  t.mock.timers.tick(60000);
+  assert.equal(visible(), 1, 'relance active tant que l\'élément est là');
+  await call(alice.token, 'PATCH', `/api/projects/${p.id}`, { layers: [] });
+  assert.equal(visible(), 0);
+  t.mock.timers.tick(120000);
+  assert.equal(visible(), 0);
+});
+
 test('transfert perso vers org : clés inchangées, l\'ancien propriétaire y accède en membre', async () => {
   const p = (await create(alice.token, { name: 'À transférer' })).json();
   assert.equal((await call(bob.token, 'POST', `/api/projects/${p.id}/transfer`, { orgId: autre.id })).statusCode, 404);

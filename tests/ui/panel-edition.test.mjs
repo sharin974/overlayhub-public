@@ -22,10 +22,10 @@ test('canCreateProject : en solo, un seul projet ; en complet, sans limite', () 
   assert.equal(canCreateProject(null, [{ id: 1 }]), true);
 });
 
-test('adminSections : « serveur » seul en solo', () => {
-  assert.deepEqual(adminSections(solo), ['serveur']);
-  assert.deepEqual(adminSections(complet), ['comptes', 'orgs', 'projets', 'serveur']);
-  assert.deepEqual(adminSections(null), ['comptes', 'orgs', 'projets', 'serveur']);
+test('adminSections : « état » en premier ; en solo, avec « serveur » seulement', () => {
+  assert.deepEqual(adminSections(solo), ['etat', 'serveur']);
+  assert.deepEqual(adminSections(complet), ['etat', 'comptes', 'orgs', 'projets', 'serveur']);
+  assert.deepEqual(adminSections(null), ['etat', 'comptes', 'orgs', 'projets', 'serveur']);
 });
 
 test('textes d’accueil et d’assistant : en solo, pas « un projet par émission »', () => {

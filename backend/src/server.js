@@ -2,7 +2,7 @@
 import { config } from './config.js';
 import { buildApp } from './app.js';
 
-const app = await buildApp();
+const app = await buildApp({ health: true });
 
 const shutdown = async () => { await app.close(); process.exit(0); };
 process.on('SIGTERM', shutdown);

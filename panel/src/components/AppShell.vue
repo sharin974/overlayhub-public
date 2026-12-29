@@ -37,6 +37,9 @@ async function signOut() {
 
 <template>
   <header class="topbar">
+    <!-- Alertes d'antenne de la vue (sortie déconnectée), au-dessus de tout -->
+    <div id="topalerts"></div>
+
     <div class="topbar-row">
       <a class="brand" href="#/" aria-label="OverlayHub, accueil">Overlay<span>Hub</span></a>
       <nav class="crumbs" aria-label="Fil d’Ariane">
@@ -46,7 +49,7 @@ async function signOut() {
         </ol>
       </nav>
       <span v-if="currentProject.id" class="link" :class="{ on: live.connected }" role="status" aria-live="polite">{{ live.connected ? 'Connecté' : 'Hors ligne' }}</span>
-      <span v-if="currentProject.id && live.connected" class="pill mono" title="Sorties (vMix, aperçus) connectées à ce projet, panels non comptés">
+      <span v-if="currentProject.id && live.connected" class="pill mono" title="Sorties (vMix, pages d’overlay ouvertes) connectées à ce projet, panels non comptés">
         {{ live.clients }} sortie{{ live.clients > 1 ? 's' : '' }} vMix
       </span>
       <ThemeToggle />

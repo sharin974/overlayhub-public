@@ -2,6 +2,7 @@
 import { computed, onUnmounted, reactive, ref } from 'vue';
 import { route, go, PILOT_KEY } from './router.js';
 import { regieRequest } from './regieRoutes.js';
+import { thenBump } from './archives.js';
 import { timerMs, formatTimer } from './kits.js';
 import { THEMES, applyTheme, resolveTheme, storedTheme, storeTheme, watchSystemTheme } from './theme.js';
 
@@ -27,6 +28,7 @@ const emptyLive = () => ({
   teams: [],
   challenges: [],    // épreuves (Jeux IRL), dans l'ordre ; « number » = rang
   audience: [],      // questions du public (Talkshow), dans l'ordre
+  chat: [],          // messages du chat, plus récent d'abord
 });
 export const live = reactive({ clockOffset: 0, ...emptyLive() });
 
@@ -67,9 +69,9 @@ export async function setThemePref(pref) {
 
 // Projet ouvert dans le panel (propre à l'onglet, comme la session) ; id null : liste des projets
 const PROJECT_KEY = 'overlayhub-project';
-// type, style, layers : format projet des kits (layers absent ou vide = tous les calques, voir kits.js)
+// type, style, layers : format projet des kits (layers null = tous les calques, [] = aucun, voir kits.js)
 const noProject = () => ({
-  id: null, name: '', publicKey: '', controlKey: '', urls: {}, space: null, type: '', style: '', layers: [],
+  id: null, name: '', publicKey: '', controlKey: '', urls: {}, space: null, type: '', style: '', layers: null,
 });
 export const currentProject = reactive(noProject());
 
@@ -87,11 +89,14 @@ export const ui = reactive({
   pending: {},       // clé d'action → nombre d'appels en cours : seul le bouton concerné est désactivé
   upload: null,      // { name, pct } pendant un gros envoi
   lastChange: null,  // { label, undo } : dernier réglage envoyé en direct
+  report: null,      // { title, notes, warnings, projectId? } : bilan d'un export, archivage ou import (accueil)
+  revision: 0,       // avance à la fin d'un archivage, d'une restauration ou d'un import : listes à relire
 });
 
 // Délai maximal d'une requête : au-delà, on abandonne et on le dit (réseau du NUC qui décroche…)
 export const REQUEST_TIMEOUT_MS = 10000;
 const UPLOAD_TIMEOUT_MS = 120000; // images (20 Mo max) : plus long sur un Wi-Fi faible
+const ARCHIVE_TIMEOUT_MS = 30 * 60 * 1000; // fichiers .ohub : même délai que nginx
 
 // Envoi de fichier avec progression (XMLHttpRequest : fetch ne donne pas l'avancement de l'envoi).
 // onProgress(pct), facultatif : avancement de 0 à 100, en plus de ui.upload
@@ -124,14 +129,16 @@ function uploadWithProgress(method, url, file, onProgress) {
   });
 }
 
-async function request(method, url, body, token = session.token) {
+// keepSession : un 401 est signalé à l'appelant sans déconnecter le panel (relevé d'état en arrière-plan)
+async function request(method, url, body, token = session.token, { keepSession = false, timeoutMs } = {}) {
   // Route de pilotage : la clé de l'adresse fait foi, le jeton du panel n'est jamais joint
   const byKey = url.startsWith('/api/control/');
-  const headers = byKey ? {} : { Authorization: `Bearer ${token}` };
+  // « Pilote » : le serveur ne compte pas l'appel comme venant de Companion
+  const headers = byKey ? { 'X-OverlayHub-Pilote': '1' } : { Authorization: `Bearer ${token}` };
   if (body && !(body instanceof FormData)) headers['Content-Type'] = 'application/json';
   const isFile = body instanceof FormData;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), isFile ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs ?? (isFile ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS));
   let res;
   try {
     res = await fetch(url, {
@@ -149,10 +156,11 @@ async function request(method, url, body, token = session.token) {
   const data = await res.json().catch(() => ({}));
   const refusedKey = byKey && res.status === 401;
   if (refusedKey) endPilot('expired', url);
-  else if (res.status === 401 && url !== '/api/auth/login') expire();
+  else if (res.status === 401 && url !== '/api/auth/login' && !keepSession) expire();
   if (!res.ok) {
     const err = new Error(data.error || `Erreur ${res.status}`);
     err.status = res.status;
+    err.replace = data.replace; // version solo : projet qu'un import ou une restauration remplacerait
     // lost : l'écran dit déjà ce qui se passe, run() n'affiche pas l'erreur en plus
     err.lost = refusedKey || checkLost(url, res.status, data);
     throw err;
@@ -251,6 +259,7 @@ function setToken(token) {
   else {
     sessionStorage.removeItem(TOKEN_KEY);
     session.user = null;
+    ui.report = null; // le bilan d'un import ne passe pas au compte suivant
     if (!pilot.key) closeProject(); // une réponse tardive du panel ne coupe pas le pilotage
   }
 }
@@ -539,6 +548,14 @@ export async function setProjectStyle(style) {
   Object.assign(currentProject, { style: project.style });
   sessionStorage.setItem(PROJECT_KEY, JSON.stringify({ ...currentProject }));
 }
+// Éléments de l'overlay (page Paramètres) ; null : revenir à ceux du type de projet
+export async function setProjectLayers(layers) {
+  const pid = currentProject.id;
+  const project = await request('PATCH', projectUrl(), { layers });
+  if (currentProject.id !== pid) return;
+  currentProject.layers = project.layers;
+  sessionStorage.setItem(PROJECT_KEY, JSON.stringify({ ...currentProject }));
+}
 // Retour aux couleurs et polices du style (les polices de la DA envoyées sont retirées)
 export async function resetThemeToStyle() {
   await request('PATCH', projectUrl(), { theme: null });
@@ -584,6 +601,17 @@ export const updateUser = (id, patch) => request('PATCH', `/api/admin/users/${id
 export const createOrg = (name, adminUserId) => request('POST', '/api/admin/orgs', { name, adminUserId });
 export const listAllProjects = () => request('GET', '/api/admin/projects');
 export const adminDeleteProject = (id) => request('DELETE', `/api/admin/projects/${id}`);
+
+// Tableau d'état : projet ouvert (Régie), ou sorties perdues seulement (téléphone)
+// Session expirée : la Régie reste en place (direct piloté par Companion), la prochaine action déconnecte.
+export const getServerHealth = () =>
+  request('GET', '/api/admin/health', undefined, session.token, { keepSession: true });
+export const getProjectHealth = (pid) =>
+  request('GET', `/api/projects/${pid}/health`, undefined, session.token, { keepSession: true });
+export const getPilotHealth = () => request('POST', `${pilotUrl(pilot.key)}/health`);
+// « Ignorer » une sortie perdue, pour tous les appareils (Régie, ou téléphone par sa clé)
+export const ignoreLostOutput = (id) =>
+  request('POST', `${pilot.key ? pilotUrl(pilot.key) : projectUrl()}/health/lost/${encodeURIComponent(id)}/ignore`);
 
 // Outils du serveur (administrateur)
 export const listStreams = () => request('GET', '/api/streams');
@@ -659,6 +687,10 @@ export const deleteAudience = (id) => request('DELETE', projectUrl(`/audience/${
 export const orderAudience = (ids) => request('PUT', projectUrl('/audience/order'), { ids });
 export const showAudience = (id) => regie('showAudience', { id });
 
+// Messages du chat (Social Stream Ninja)
+export const showChat = (id) => regie('showChat', { id });
+export const clearChat = () => request('DELETE', projectUrl('/chat'));
+
 // Chrono du projet ouvert, à utiliser dans un composant : temps affiché (« M:SS ») et marche / pause.
 // startedAt est une heure du serveur : l'heure locale est corrigée par live.clockOffset (pings du WebSocket).
 export function useTimerView() {
@@ -716,6 +748,7 @@ function connectLive(publicKey, { flag = 'panel', onLost = loseProject, onRevoke
     'teams:update': (l) => { live.teams = l; },
     'challenges:update': (l) => { live.challenges = l; },
     'audience:update': (l) => { live.audience = l; },
+    'chat:update': (l) => { live.chat = l; },
   };
   let ws = null;
   let retry = null;
@@ -768,4 +801,53 @@ function connectLive(publicKey, { flag = 'panel', onLost = loseProject, onRevoke
     clearInterval(watchdog);
     drop();
   };
+}
+
+// ---------- Export, import et archivage (.ohub) ----------
+
+const long = (method, url, body) => request(method, url, body, session.token, { timeoutMs: ARCHIVE_TIMEOUT_MS });
+
+export const exportProject = (id, keepKeys) => long('POST', `/api/projects/${id}/export`, { keepKeys });
+export const archiveProject = (id) => thenBump(() => long('POST', `/api/projects/${id}/archive`), ui);
+export const listArchives = () => request('GET', '/api/archives');
+export const archiveTicket = (id) => request('POST', `/api/archives/${id}/ticket`);
+export const deleteArchive = (id) => request('DELETE', `/api/archives/${id}`);
+export const restoreArchive = (id, replace) => thenBump(
+  () => long('POST', `/api/archives/${id}/restore`, replace ? { replace: 1 } : {}), ui);
+
+// Lien simple, sans jeton de session : le ticket (60 s, usage unique) fait foi. Ni affiché ni journalisé
+export function downloadByTicket(ticket) {
+  const link = document.createElement('a');
+  link.href = `/api/download/${encodeURIComponent(ticket)}`;
+  link.download = ''; // le nom vient du serveur
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+
+// Envoi d'un .ohub (plusieurs Go possibles) : XMLHttpRequest pour l'avancement, sans délai maximal côté panel
+export const importOhub = (file, options, onProgress) => thenBump(() => sendOhub(file, options, onProgress), ui);
+
+function sendOhub(file, { space, replace }, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/import');
+    xhr.setRequestHeader('Authorization', `Bearer ${session.token}`);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)); };
+    xhr.upload.onload = () => onProgress(100);
+    xhr.onloadend = () => {
+      let data = {};
+      try { data = JSON.parse(xhr.responseText); } catch { /* réponse vide ou HTML (nginx) */ }
+      if (xhr.status === 401) expire();
+      if (xhr.status >= 200 && xhr.status < 300) return resolve(data);
+      const err = new Error(data.error || (xhr.status === 413 ? 'Fichier trop lourd' : xhr.status ? `Erreur ${xhr.status}` : 'Envoi interrompu'));
+      err.replace = data.replace;
+      reject(err);
+    };
+    const form = new FormData();
+    form.append('space', String(space));
+    if (replace) form.append('replace', '1');
+    form.append('file', file);
+    xhr.send(form);
+  });
 }

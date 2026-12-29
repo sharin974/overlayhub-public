@@ -36,8 +36,8 @@ html[data-kit="gaming"] .layer-challenge.is-visible,
 html[data-kit="gaming"] .layer-topic.is-visible { transform: none; transition: var(--ga-in); }
 html[data-kit="gaming"] .layer-timer { transform: translate(-50%, -14px) skewX(-14deg); transition: var(--ga-out); }
 html[data-kit="gaming"] .layer-timer.is-visible { transform: translateX(-50%); transition: var(--ga-in); }
-html[data-kit="gaming"] .layer-audience { transform: translate(-50%, 20px) skewX(-10deg); transition: var(--ga-out), bottom 500ms var(--ease); }
-html[data-kit="gaming"] .layer-audience.is-visible { transform: translateX(-50%); transition: var(--ga-in), bottom 500ms var(--ease); }
+html[data-kit="gaming"] .layer-audience, html[data-kit="gaming"] .layer-chat { transform: translate(-50%, 20px) skewX(-10deg); transition: var(--ga-out), bottom 500ms var(--ease); }
+html[data-kit="gaming"] .layer-audience.is-visible, html[data-kit="gaming"] .layer-chat.is-visible { transform: translateX(-50%); transition: var(--ga-in), bottom 500ms var(--ease); }
 html[data-kit="gaming"] .layer-score { transform: translate(-50%, -18px) skewX(-12deg); transition: var(--ga-out); }
 html[data-kit="gaming"] .layer-score.is-visible { transform: translateX(-50%); transition: var(--ga-in); }
 html[data-kit="gaming"] .layer-score[data-layout="list"] { transform: translateX(-40px) skewX(-12deg); transition: var(--ga-out), top 500ms var(--ease); }
@@ -166,7 +166,7 @@ html[data-kit="gaming"] .layer-score[data-layout="list"] .score-label {
 html[data-kit="gaming"] .layer-challenge,
 html[data-kit="gaming"] .layer-topic,
 html[data-kit="gaming"] .layer-timer,
-html[data-kit="gaming"] .layer-audience {
+html[data-kit="gaming"] .layer-audience, html[data-kit="gaming"] .layer-chat {
   border: 0; border-radius: 0;
   background: var(--panel); color: var(--panel-text);
   box-shadow: none;
@@ -176,7 +176,7 @@ html[data-kit="gaming"] .layer-challenge {
   box-shadow: inset 6px 0 0 var(--secondary);
 }
 html[data-kit="gaming"] .challenge-label,
-html[data-kit="gaming"] .audience-label {
+html[data-kit="gaming"] .audience-label, html[data-kit="gaming"] .chat-platform {
   font-family: var(--font); font-size: 15px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase;
   color: var(--secondary);
 }
@@ -202,9 +202,9 @@ html[data-kit="gaming"] .timer-digits {
   text-shadow: 0 0 calc(18px * var(--glow)) color-mix(in srgb, var(--primary) 70%, transparent);
 }
 html[data-kit="gaming"] .layer-timer.is-done .timer-digits { color: var(--secondary); text-shadow: 0 0 calc(18px * var(--glow)) var(--secondary); }
-html[data-kit="gaming"] .layer-audience { padding: 18px 44px 20px; clip-path: var(--ga-chamfer); box-shadow: inset 0 4px 0 var(--secondary); }
-html[data-kit="gaming"] .audience-text { font-family: var(--font-body); font-size: 38px; font-weight: 700; line-height: 1.15; margin-top: 6px; }
-html[data-kit="gaming"] .audience-author { font-family: var(--font-body); font-size: 22px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: 1; color: var(--primary); }
+html[data-kit="gaming"] .layer-audience, html[data-kit="gaming"] .layer-chat { padding: 18px 44px 20px; clip-path: var(--ga-chamfer); box-shadow: inset 0 4px 0 var(--secondary); }
+html[data-kit="gaming"] .audience-text, html[data-kit="gaming"] .chat-text { font-family: var(--font-body); font-size: 38px; font-weight: 700; line-height: 1.15; margin-top: 6px; }
+html[data-kit="gaming"] .audience-author, html[data-kit="gaming"] .chat-author { font-family: var(--font-body); font-size: 22px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: 1; color: var(--primary); }
 
 /* ---------- Lower third « default » : lame cyan, nom en biais, rôle décalé ---------- */
 html[data-kit="gaming"] .lt-default { align-items: flex-start; color: var(--panel-text); }

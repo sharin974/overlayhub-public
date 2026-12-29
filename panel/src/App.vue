@@ -50,7 +50,11 @@ watch(() => currentProject.id, (id, before) => {
 });
 
 // Message de l'accueil (projet perdu, organisation refusée) : il ne suit pas sur les autres pages
-watch(() => route.name, (name, before) => { if (before === 'home') ui.notice = ''; });
+watch(() => route.name, (name, before) => {
+  if (before !== 'home') return;
+  ui.notice = '';
+  ui.report = null;
+});
 
 // Administration réservée, et en version solo ni organisations ni sections des comptes (le serveur le vérifie
 // aussi) ; attend que le compte soit lu

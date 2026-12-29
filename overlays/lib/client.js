@@ -5,7 +5,17 @@ import { previewParams, startPreview } from './preview.js';
 const WRONG_ADDRESS = "Adresse d'overlay incomplète ou inconnue";
 
 // Clé publique du projet dans l'adresse d'un overlay : /o/<24 caractères>/<page>[.html]
-export const projectKeyFromPath = (pathname) => /^\/o\/([A-Za-z0-9_-]{24})\/[a-z]+(\.html)?$/.exec(pathname)?.[1] ?? null;
+const OVERLAY_PATH = /^\/o\/([A-Za-z0-9_-]{24})\/([a-z]+)(\.html)?$/;
+export const projectKeyFromPath = (pathname) => OVERLAY_PATH.exec(pathname)?.[1] ?? null;
+
+// Identité de la sortie (tableau d'état) : sa page, et son nom s'il est dans l'adresse (?nom=).
+// ?essai=1 : page ouverte depuis le panel, que le serveur ne compte pas comme une sortie.
+function outputQuery(pathname, search) {
+  const params = new URLSearchParams(search);
+  const name = params.get('nom');
+  return `&page=${OVERLAY_PATH.exec(pathname)[2]}${name ? `&nom=${encodeURIComponent(name)}` : ''}`
+    + (params.get('essai') === '1' ? '&essai=1' : '');
+}
 
 // Voyant de secours (?debug=1, à mettre sur une copie de l'input en preview dans vMix) :
 // rouge « Serveur injoignable » tant que la connexion n'est pas (r)établie, vert discret sinon.
@@ -38,7 +48,7 @@ export function connect(handlers) {
     console.warn(`${WRONG_ADDRESS} (attendu : /o/<clé du projet>/<page>)`);
     return;
   }
-  const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?p=${key}`;
+  const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?p=${key}${outputQuery(location.pathname, location.search)}`;
   let delay = 500;
   let ws = null;
   let lastMessage = 0;

@@ -121,3 +121,14 @@ test('ordre des partenaires : ids invalides => 400, pas 500 (F-07)', async () =>
   const ok = await panel('PUT', `/api/projects/${A.id}/sponsors/order`, { ids: [] });
   assert.equal(ok.statusCode, 200);
 });
+
+test('dernier appel Companion noté, sauf ceux du téléphone de pilotage', async () => {
+  const { lastCompanionCall } = await import('../src/control.js');
+  const p = await createProject(app, token, { name: 'Projet C' });
+  assert.equal(lastCompanionCall(p.id), null);
+  await control(p.controlKey, '/logo/show', { headers: { 'x-overlayhub-pilote': '1' } });
+  assert.equal(lastCompanionCall(p.id), null);
+  await control('inconnue', '/logo/show', { remoteAddress: '10.0.1.2' });
+  await control(p.controlKey, '/logo/show');
+  assert.equal(lastCompanionCall(p.id), Date.now());
+});

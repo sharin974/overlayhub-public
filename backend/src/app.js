@@ -7,7 +7,7 @@ import { bootstrapAdmin } from './db/index.js';
 import { fullState, projectIdByPublicKey } from './state.js';
 import { loginHandler, logoutHandler } from './auth.js';
 import { loadProject } from './access.js';
-import { wsRoutes, clientCount, WS_MAX_PAYLOAD } from './ws/hub.js';
+import { wsRoutes, WS_MAX_PAYLOAD } from './ws/hub.js';
 import { restoreAutoHide, cancelAllAutoHide } from './lower.js';
 import { startCta } from './cta.js';
 import { restoreAnnounce, cancelAllAnnounce } from './challenges.js';
@@ -20,27 +20,33 @@ import { quizRoutes } from './routes/quiz.js';
 import { teamRoutes } from './routes/teams.js';
 import { challengeRoutes } from './routes/challenges.js';
 import { audienceRoutes } from './routes/audience.js';
+import { chatRoutes } from './routes/chat.js';
 import { eventRoutes } from './routes/event.js';
 import { projectRoutes } from './routes/projects.js';
 import { lookRoutes } from './routes/look.js';
 import { streamRoutes } from './routes/streams.js';
 import { userRoutes } from './routes/users.js';
 import { orgRoutes } from './routes/orgs.js';
+import { healthRoutes } from './routes/health.js';
+import { archiveRoutes } from './routes/archives.js';
+import { startCleanup } from './ohub/store.js';
+import { startHealth, stopHealth, currentHealth } from './health.js';
 
-// Journaux : la clé de contrôle, dans l'adresse des routes Companion, est masquée
-const maskControlKey = (url) => url.replace(/(\/api\/control\/)[^/?#]+/i, '$1***');
+// Journaux : la clé de contrôle (routes Companion) et le ticket de téléchargement, dans l'adresse, sont masqués
+const maskSecrets = (url) => url.replace(/(\/api\/(?:control|download)\/)[^/?#]+/i, '$1***');
 
 // Mêmes champs que le sérialiseur de requête par défaut de Fastify
 const serializeReq = (req) => ({
   method: req.method,
-  url: maskControlKey(req.url),
+  url: maskSecrets(req.url),
   version: req.headers?.['accept-version'],
   host: req.host,
   remoteAddress: req.ip,
   remotePort: req.socket?.remotePort,
 });
 
-export async function buildApp({ logger = { level: 'info' } } = {}) {
+// health : options de startHealth (true = défauts) ; absent = pas de relevé (tests)
+export async function buildApp({ logger = { level: 'info' }, health = false } = {}) {
   // Adresse réelle du client : les TRUST_PROXY derniers proxies sont crus (voir nginx/proxy.conf).
   // Sous forme de fonction : Fastify 5 ne croit plus aucun proxy quand on lui donne un simple nombre.
   // Le port 3000 n'est pas publié : personne ne peut parler à l'api sans passer par nginx.
@@ -97,14 +103,18 @@ export async function buildApp({ logger = { level: 'info' } } = {}) {
   await app.register(teamRoutes);
   await app.register(challengeRoutes);
   await app.register(audienceRoutes);
+  await app.register(chatRoutes);
   await app.register(eventRoutes);
   await app.register(projectRoutes);
   await app.register(lookRoutes);
   await app.register(streamRoutes);
   await app.register(userRoutes);
   await app.register(orgRoutes);
+  await app.register(healthRoutes);
+  await app.register(archiveRoutes);
 
-  app.get('/api/health', async () => ({ ok: true, clients: clientCount() }));
+  // Public et sans détail ; 200 tant que l'API répond (contrôle de santé Docker et update.sh)
+  app.get('/api/health', async () => ({ ok: true, status: currentHealth().status }));
 
   // État public d'un projet, lecture seule, sans authentification (overlays, debug)
   app.get('/api/state/:publicKey', async (req, reply) => {
@@ -121,7 +131,12 @@ export async function buildApp({ logger = { level: 'info' } } = {}) {
   restoreAutoHide();
   restoreAnnounce();
   const stopCta = startCta();
-  app.addHook('onClose', async () => { stopCta(); cancelAllAutoHide(); cancelAllAnnounce(); });
+  // Archives de plus de 30 jours et fichiers temporaires orphelins : au démarrage puis chaque jour
+  const stopCleanup = startCleanup();
+  app.addHook('onClose', async () => { stopCleanup(); stopCta(); cancelAllAutoHide(); cancelAllAnnounce(); stopHealth(); });
+
+  // Relevé du tableau d'état, sans retarder le démarrage
+  if (health) startHealth(health === true ? {} : health);
 
   return app;
 }

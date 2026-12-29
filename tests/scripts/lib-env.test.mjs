@@ -43,7 +43,7 @@ function dossier(t, fichiers = {}) {
   return d;
 }
 
-const scripts = () => Object.fromEntries(['lib-env', 'install', 'update'].map((n) => [`scripts/${n}.sh`, lire(`scripts/${n}.sh`)]));
+const scripts = () => Object.fromEntries(['lib-env', 'lib-backup', 'install', 'update', 'backup', 'healthcheck'].map((n) => [`scripts/${n}.sh`, lire(`scripts/${n}.sh`)]));
 
 function lancer(cwd, args) {
   const r = spawnSync(BASH, args, { cwd, encoding: 'utf8', env: {

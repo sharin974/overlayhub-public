@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { POSITION_KEYS } from '../../overlays/lib/kit.js';
 import { previewParams, demoState, applyFocus, clearFocus, FOCUS_KEYS } from '../../overlays/lib/preview.js';
 
 const styles = JSON.parse(readFileSync(new URL('../../overlays/styles/styles.json', import.meta.url), 'utf8'));
@@ -63,7 +64,7 @@ test('scènes annonce et classement', () => {
 
 test('même forme que l\'état de l\'api', () => {
   const s = demoState({ style: 'classique', type: 'jeux-irl', scene: 'live', styles, now });
-  assert.deepEqual(Object.keys(s).sort(), ['assets', 'audience', 'challenges', 'event', 'lowerthird', 'lowerthirds',
+  assert.deepEqual(Object.keys(s).sort(), ['assets', 'audience', 'challenges', 'chat', 'event', 'lowerthird', 'lowerthirds',
     'quiz', 'screens', 'serverTime', 'sponsors', 'teams'].sort());
   assert.deepEqual(s.event.theme, {});
   for (const [key, a] of Object.entries(s.assets)) {
@@ -94,6 +95,7 @@ function focusVisible(s, key) {
   if (key === 'scoreboard') return s.assets.scoreboard.visible && s.teams.length > 0;
   if (key === 'challenge') return s.assets.challenge.visible && s.challenges.some((c) => c.id === s.assets.challenge.config.current);
   if (key === 'audience') return s.assets.audience.visible && s.audience.some((q) => q.id === s.assets.audience.config.current);
+  if (key === 'chat') return s.assets.chat.visible && s.chat.some((m) => m.id === s.assets.chat.config.current);
   if (key === 'topic') return s.assets.topic.visible && !!s.assets.topic.config.text;
   if (key === 'cta') return s.assets.cta.visible && !!s.assets.cta.config.twitch;
   if (key === 'sponsors') return s.assets.sponsors.visible && s.assets.sponsors.config.mode !== 'bug' && s.sponsors.length > 0;
@@ -133,4 +135,15 @@ test('applyFocus et clearFocus : parties changées à transmettre aux calques', 
   assert.deepEqual(clearFocus(s, base, 'quiz'), ['quiz']);
   assert.deepEqual(applyFocus(s, 'screen'), []);
   assert.deepEqual(clearFocus(s, base, 'screen'), []);
+});
+
+test('focus chat : message d\'exemple, question du public masquée (même place), puis rendue', () => {
+  assert.ok(POSITION_KEYS.includes('chat'));
+  const base = demoState({ style: 'gaming', type: 'talkshow', styles, now });
+  const s = structuredClone(base);
+  assert.deepEqual(applyFocus(s, 'chat'), ['chat', 'asset:chat', 'asset:audience']);
+  assert.deepEqual(s.chat, [{ id: 1, platform: 'youtube', author: 'Marie', text: 'Bravo à toute l’équipe !' }]);
+  assert.equal(s.assets.audience.visible, false);
+  assert.deepEqual(clearFocus(s, base, 'chat'), ['asset:chat', 'chat', 'asset:audience']);
+  assert.deepEqual(s, base);
 });

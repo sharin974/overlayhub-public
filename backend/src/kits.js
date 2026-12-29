@@ -19,20 +19,23 @@ export function themeOverrides(theme, style) {
 
 export const LAYER_KEYS = [
   'lower', 'quiz', 'scoreboard', 'logo', 'sponsors', 'clock', 'cta',
-  'challenge', 'announce', 'timer', 'ranking', 'topic', 'audience',
+  'challenge', 'announce', 'timer', 'ranking', 'topic', 'audience', 'chat',
 ];
 
 // Éléments dont la position se règle ; « screen » : bloc de texte des écrans intro / pause / fin
 // (l'annonce et le classement, plein écran, ne se déplacent pas)
 export const POSITION_KEYS = [
-  'logo', 'clock', 'scoreboard', 'lower', 'sponsors', 'cta', 'quiz', 'challenge', 'timer', 'topic', 'audience', 'screen',
+  'logo', 'clock', 'scoreboard', 'lower', 'sponsors', 'cta', 'quiz', 'challenge', 'timer', 'topic', 'audience', 'chat', 'screen',
 ];
 
 export const KITS = {
   libre: { layers: LAYER_KEYS },
-  talkshow: { layers: ['lower', 'logo', 'sponsors', 'clock', 'cta', 'topic', 'audience'] },
-  'jeux-irl': { layers: ['lower', 'quiz', 'scoreboard', 'logo', 'sponsors', 'clock', 'cta', 'challenge', 'announce', 'timer', 'ranking'] },
+  talkshow: { layers: ['lower', 'logo', 'sponsors', 'clock', 'cta', 'topic', 'audience', 'chat'] },
+  'jeux-irl': { layers: ['lower', 'quiz', 'scoreboard', 'logo', 'sponsors', 'clock', 'cta', 'challenge', 'announce', 'timer', 'ranking', 'chat'] },
 };
+
+// Éléments d'un projet : sa liste enregistrée (colonne layers, éventuellement vide), sinon ceux de son type
+export const layersOf = (row) => (row.layers != null ? JSON.parse(row.layers) : (KITS[row.type] ?? KITS.libre).layers);
 
 // Ajoute des valeurs à la colonne config (JSON) d'un asset ou d'un écran du projet
 function patchConfig(table, column, projectId, key, values) {

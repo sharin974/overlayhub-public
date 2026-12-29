@@ -1,8 +1,8 @@
 // Routeur à hachage du panel (aucune librairie). Rien ne touche au navigateur à l'import (testé sous Node).
 import { reactive } from 'vue';
 
-const TABS = ['regie', 'habillage', 'medias', 'adresses'];
-const ADMIN_SECTIONS = ['comptes', 'orgs', 'projets', 'serveur'];
+const TABS = ['regie', 'habillage', 'medias', 'sorties', 'pilotage'];
+const ADMIN_SECTIONS = ['etat', 'comptes', 'orgs', 'projets', 'serveur'];
 
 // Clé de pilotage (base64url, voir backend/src/keys.js)
 export const PILOT_KEY = /^[A-Za-z0-9_-]{16,64}$/;
@@ -13,7 +13,7 @@ const toId = (s) => (/^[1-9]\d{0,14}$/.test(s || '') ? Number(s) : null);
 export function parseRoute(hash) {
   const home = { name: 'home' };
   if (!String(hash).startsWith('#/')) return home;
-  const [head, a, b, c] = hash.slice(2).split('/');
+  let [head, a, b, c] = hash.slice(2).split('/');
   if (head === 'compte') return { name: 'account' };
   if (head === 'nouveau') return { name: 'new' };
   if (head === 'pilote') {
@@ -24,6 +24,7 @@ export function parseRoute(hash) {
   const id = toId(a);
   if (head === 'org' && id) return { name: 'org', id };
   if (head === 'p' && id) {
+    if (b === 'adresses') b = 'pilotage'; // anciens signets de l'onglet « Adresses »
     if (!TABS.includes(b)) return { name: 'project', id, tab: 'regie' };
     return { name: 'project', id, tab: b, ...(/^[a-z0-9-]+$/.test(c || '') ? { section: c } : {}) };
   }

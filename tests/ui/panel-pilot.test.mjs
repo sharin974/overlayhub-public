@@ -29,6 +29,7 @@ test('actions : routes Companion avec une clé, routes du projet sans', () => {
     ['announceChallenge', { id: 6 }, '/challenge/6/announce', '/challenges/6/announce'],
     ['awardChallenge', { id: 6, teamId: 2 }, '/challenge/6/award/2', '/challenges/6/award/2'],
     ['showAudience', { id: 8 }, '/audience/8/show', '/audience/8/show'],
+    ['showChat', { id: 9 }, '/chat/9/show', '/chat/9/show'],
   ];
   for (const [action, args, byKey, byProject, body] of cases) {
     assert.deepEqual(regieRequest(action, args, { key: KEY }), { method: 'POST', url: `/api/control/${KEY}${byKey}` }, action);

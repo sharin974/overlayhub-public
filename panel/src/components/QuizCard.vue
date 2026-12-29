@@ -95,7 +95,7 @@ function remove(q) {
             <span v-for="(a, n) in q.answers" :key="n" :class="{ good: n === q.correct, duo: n === q.duo }">{{ LETTERS[n] }}. {{ a }}<span v-if="n === q.correct" class="sr-only"> (bonne réponse)</span></span>
           </span>
         </div>
-        <span class="tag" title="Companion : /api/control/&lt;clé&gt;/question/&lt;n°&gt;/show (onglet Adresses)">n° {{ q.id }}</span>
+        <span class="tag" title="Companion : /api/control/&lt;clé&gt;/question/&lt;n°&gt;/show (onglet Pilotage)">n° {{ q.id }}</span>
         <template v-if="props.edit">
           <button class="ghost icon" :aria-label="`Modifier la question ${q.id}`" title="Modifier" @click="edit(q)"><Icon name="edit" /></button>
           <button class="ghost icon" :disabled="i === 0" :aria-label="`Monter la question ${q.id}`" title="Monter" @click="move(i, -1)"><Icon name="up" /></button>

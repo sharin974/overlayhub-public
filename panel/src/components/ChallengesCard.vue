@@ -125,7 +125,7 @@ const setAnnounce = (patch, text) => setAssetConfig('announce', patch, text);
             <strong>{{ label(c) }}</strong>
             <span class="muted">{{ points(c.points) }}</span>
           </span>
-          <span class="tag" title="Companion : /api/control/&lt;clé&gt;/challenge/&lt;n°&gt;/show (onglet Adresses)">n° {{ c.id }}</span>
+          <span class="tag" title="Companion : /api/control/&lt;clé&gt;/challenge/&lt;n°&gt;/show (onglet Pilotage)">n° {{ c.id }}</span>
           <template v-if="props.edit">
             <button class="ghost icon" :disabled="i === 0 || busy('challenge:order')" :aria-label="`Monter ${c.name}`" title="Monter" @click="move(i, -1)"><Icon name="up" /></button>
             <button class="ghost icon" :disabled="i === live.challenges.length - 1 || busy('challenge:order')" :aria-label="`Descendre ${c.name}`" title="Descendre" @click="move(i, 1)"><Icon name="down" /></button>

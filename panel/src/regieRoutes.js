@@ -13,6 +13,7 @@ const ROUTES = {
   announceChallenge: ({ id }) => [`/challenge/${id}/announce`, `/challenges/${id}/announce`],
   awardChallenge: ({ id, teamId }) => [`/challenge/${id}/award/${teamId}`, `/challenges/${id}/award/${teamId}`],
   showAudience: ({ id }) => [`/audience/${id}/show`, `/audience/${id}/show`],
+  showChat: ({ id }) => [`/chat/${id}/show`, `/chat/${id}/show`],
 };
 
 // target : { key } (clé de pilotage, prioritaire) ou { pid } (projet ouvert)

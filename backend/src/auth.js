@@ -98,8 +98,8 @@ export function revokeOtherSessions(req) {
   deleteOtherSessions.run(req.user.id, hashToken(tokenOf(req)));
 }
 
-// Pose req.user ; renvoie le message d'erreur sinon
-function authenticate(req) {
+// Pose req.user ; renvoie le message d'erreur sinon. touch : repousse l'expiration d'inactivité
+function authenticate(req, { touch = true } = {}) {
   const hash = hashToken(tokenOf(req));
   const s = findSession.get(hash);
   if (!s) return 'Non connecté';
@@ -112,17 +112,24 @@ function authenticate(req) {
     deleteSession.run(hash);
     return 'Non connecté';
   }
-  touchSession.run(now, hash);
+  if (touch) touchSession.run(now, hash);
   req.user = identity(s);
 }
 
-export async function requireUser(req, reply) {
-  const error = authenticate(req);
+// Contrôles d'accès ; les variantes NoTouch (tableau d'état, interrogé toutes les 5 s) ne prolongent
+// pas la session
+const userGuard = (options) => async function (req, reply) {
+  const error = authenticate(req, options);
   if (error) return reply.code(401).send({ error });
-}
+};
 
-export async function requireServerAdmin(req, reply) {
-  const error = authenticate(req);
+const serverAdminGuard = (options) => async function (req, reply) {
+  const error = authenticate(req, options);
   if (error) return reply.code(401).send({ error });
   if (!req.user.isAdmin) return reply.code(403).send({ error: 'Réservé à l\'administrateur du serveur' });
-}
+};
+
+export const requireUser = userGuard();
+export const requireServerAdmin = serverAdminGuard();
+export const requireUserNoTouch = userGuard({ touch: false });
+export const requireServerAdminNoTouch = serverAdminGuard({ touch: false });

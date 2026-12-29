@@ -100,6 +100,21 @@ Le même logiciel fait les deux ; le réglage `OVERLAYHUB_MODE` du fichier `.env
 
 Pour passer en version complète : `OVERLAYHUB_MODE=complet` dans `.env`, puis `docker compose up -d`.
 
+## Importer un projet préparé ailleurs
+
+Un projet préparé sur un autre serveur OverlayHub (celui d'une association, par exemple) se transmet en un seul
+fichier `.ohub` :
+
+1. Sur ce serveur : menu de la vignette du projet, **Exporter** (sans cocher « Garder les adresses »).
+2. Chez vous : accueil, **Importer**, choisissez le fichier. En version solo, il remplace le projet existant, après
+   confirmation ; les adresses de ce dernier sont gardées.
+3. Si le panel annonce de nouvelles adresses, ou si le projet vient d'un autre ordinateur, recopiez les adresses de
+   les onglets Sorties (vMix) et Pilotage (Companion).
+
+Si le fichier vient d'une version plus récente, mettez d'abord OverlayHub à jour. « Archiver » retire un projet et
+garde son fichier 30 jours sur le serveur : rangez celui que vous avez téléchargé en lieu sûr. Détails :
+[livret, « Exporter, importer, archiver »](https://sharin974.github.io/overlayhub-public/guide/#archives).
+
 ## Licence
 
 Copyright © 2026 sharin974.

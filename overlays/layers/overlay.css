@@ -435,7 +435,7 @@ html, body {
 /* ---------- Jeux IRL et talkshow : cartons, chrono, annonce, classement, question du public ---------- */
 /* Cartons : cadre var(--panel), texte var(--panel-text), accent var(--primary). Positions par défaut
    (les styles de kit et les positions réglées les remplacent) ; entrée / sortie : opacity et transform. */
-.layer-challenge, .layer-topic, .layer-timer, .layer-audience {
+.layer-challenge, .layer-topic, .layer-timer, .layer-audience, .layer-chat {
   position: absolute;
   box-sizing: border-box;
   color: var(--panel-text);
@@ -456,7 +456,7 @@ html, body {
   transform: translateX(-24px);
 }
 .layer-challenge.is-visible, .layer-topic.is-visible { opacity: 1; transform: none; }
-.challenge-label, .topic-label, .audience-label {
+.challenge-label, .topic-label, .audience-label, .chat-platform {
   font-family: var(--font-body);
   font-size: 18px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: var(--primary);
@@ -482,7 +482,7 @@ html, body {
 .layer-timer.is-done .timer-digits { color: var(--primary); }
 
 /* Question du public : en bas au centre, au-dessus des lower thirds */
-.layer-audience {
+.layer-audience, .layer-chat {
   left: 50%;
   bottom: calc(var(--safe-y) + 280px + var(--bottom-inset) + var(--quiz-lift));
   width: max-content; max-width: 1100px;
@@ -491,12 +491,17 @@ html, body {
   transform: translate(-50%, 24px);
   transition: opacity 400ms ease, transform 450ms var(--ease), bottom 500ms var(--ease);
 }
-.layer-audience.is-visible { opacity: 1; transform: translate(-50%, 0); }
-.audience-text {
+.layer-audience.is-visible, .layer-chat.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.audience-text, .chat-text {
   font-size: 36px; font-weight: 700; line-height: 1.25; margin-top: 4px;
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
 }
-.audience-author { font-family: var(--font-body); font-size: 22px; font-weight: 600; opacity: .7; margin-top: 8px; text-align: right; }
+.audience-author, .chat-author { font-family: var(--font-body); font-size: 22px; font-weight: 600; opacity: .7; margin-top: 8px; text-align: right; }
+/* Message du chat (280 caractères au plus) : mots sans espace coupés ; --chat-max-bottom (lib/layout.js)
+   le garde sous le haut de l'écran quand le quiz le pousse vers le haut */
+.layer-chat { bottom: min(calc(var(--safe-y) + 280px + var(--bottom-inset) + var(--quiz-lift)), var(--chat-max-bottom, 100%)); }
+.chat-text { -webkit-line-clamp: 7; overflow-wrap: anywhere; }
+.chat-author { overflow-wrap: anywhere; }
 
 /* Annonce plein écran : au-dessus de tout, fondu et légère montée (400 ms) */
 .layer-announce {

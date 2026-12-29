@@ -20,7 +20,7 @@ function questionRow(eventId, id) {
   return row;
 }
 
-function fields(body) {
+export function fields(body) {
   const out = {};
   if (typeof body?.author === 'string') out.author = body.author.trim().slice(0, 60);
   if (typeof body?.text === 'string') out.text = body.text.trim().slice(0, 280);

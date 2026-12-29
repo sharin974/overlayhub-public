@@ -25,6 +25,7 @@ export const ASSET_DEFAULTS = {
   // Talkshow : carton de sujet, question du public à l'antenne
   topic: { label: 'Sujet', text: '' },
   audience: { label: 'Question du public', current: null },
+  chat: { label: 'Message du chat', current: null },
 };
 
 // Choix possibles pour certaines clés
@@ -46,6 +47,7 @@ export const ASSET_READONLY = {
   announce: ['current', 'shownAt'],
   timer: ['running', 'startedAt', 'elapsed'],
   audience: ['current'],
+  chat: ['current'],
 };
 
 // Nombres ramenés dans un intervalle (entiers), en secondes

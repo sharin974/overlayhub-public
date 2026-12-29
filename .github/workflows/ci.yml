@@ -17,8 +17,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -35,8 +35,8 @@ jobs:
       run:
         working-directory: panel
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -45,7 +45,7 @@ jobs:
       - run: npm run build
       - name: Tests des overlays et du panel (zones du live, contrastes, scores)
         working-directory: .
-        run: node --test tests/ui
+        run: node --test tests/ui/*.test.mjs
       - name: Tests des scripts d'installation et de mise à jour
         working-directory: .
         run: node --test tests/scripts/*.test.mjs
@@ -54,7 +54,7 @@ jobs:
     name: Scripts et Compose
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: shellcheck
         run: shellcheck -x scripts/*.sh
       - name: docker compose config

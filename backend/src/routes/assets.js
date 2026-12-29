@@ -12,6 +12,7 @@ import { ctaAction } from '../cta.js';
 import { challengeAction, announceAction } from '../challenges.js';
 import { timerAction } from '../timer.js';
 import { audienceAction } from '../audience.js';
+import { chatAction } from '../chat.js';
 
 const VISIBILITY = ['show', 'hide', 'toggle'];
 
@@ -25,7 +26,7 @@ function setVisible(projectId, key, action) {
 }
 
 // Actions par clé : certaines clés ont leurs propres actions, les autres show/hide/toggle
-function runAction(projectId, key, action) {
+export function runAction(projectId, key, action) {
   if (key === 'lower') return lowerAction(projectId, action);
   if (key === 'quiz') return quizAction(projectId, action);
   if (key === 'cta') return ctaAction(projectId, action);
@@ -33,6 +34,7 @@ function runAction(projectId, key, action) {
   if (key === 'announce') return announceAction(projectId, action);
   if (key === 'timer') return timerAction(projectId, action);
   if (key === 'audience') return audienceAction(projectId, action);
+  if (key === 'chat') return chatAction(projectId, action);
   return VISIBILITY.includes(action) ? setVisible(projectId, key, action) : undefined;
 }
 

@@ -124,7 +124,7 @@ function reset() {
           <button class="ghost" :disabled="busy(`team:${t.id}:adjust`) || off || !validAmount(amount(t))" @click="adjust(t, 1)">Ajouter<span class="sr-only"> à {{ t.name }}</span></button>
           <button class="ghost" :disabled="busy(`team:${t.id}:adjust`) || off || !validAmount(amount(t))" @click="adjust(t, -1)">Retirer<span class="sr-only"> à {{ t.name }}</span></button>
         </span>
-        <span class="tag" title="Companion : /api/control/&lt;clé&gt;/team/&lt;n°&gt;/win (onglet Adresses)">n° {{ t.id }}</span>
+        <span class="tag" title="Companion : /api/control/&lt;clé&gt;/team/&lt;n°&gt;/win (onglet Pilotage)">n° {{ t.id }}</span>
         <template v-if="props.edit">
           <button class="ghost icon" :disabled="i === 0" :aria-label="`Monter ${t.name}`" title="Monter" @click="move(i, -1)"><Icon name="up" /></button>
           <button class="ghost icon" :disabled="i === live.teams.length - 1" :aria-label="`Descendre ${t.name}`" title="Descendre" @click="move(i, 1)"><Icon name="down" /></button>

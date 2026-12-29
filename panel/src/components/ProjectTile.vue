@@ -2,6 +2,7 @@
 // Vignette d'un projet : aperçu (type · style, « EN DIRECT »), nom (lien qui couvre la vignette), menu d'actions
 import { computed } from 'vue';
 import { busy } from '../api.js';
+import { projectActions } from '../archives.js';
 import { formatDay } from '../format.js';
 import { useMenuButton } from '../menuButton.js';
 import { routeHash } from '../router.js';
@@ -13,13 +14,14 @@ const props = defineProps({
   canTransfer: Boolean,
   canDelete: Boolean,
 });
-const emit = defineEmits(['rename', 'duplicate', 'transfer', 'remove']);
+const emit = defineEmits(['rename', 'duplicate', 'transfer', 'export', 'archive', 'remove']);
 
 const { open, wrap, button, openMenu, closeMenu, onButtonKey, onMenuKey, onEscape, onFocusOut } = useMenuButton();
 
 const TYPES = { libre: 'Libre', talkshow: 'Talkshow', 'jeux-irl': 'Jeux IRL' };
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const kind = computed(() => `${TYPES[props.project.type] || props.project.type} · ${capital(props.project.style)}`);
+const actions = computed(() => projectActions(props.canDelete));
 const created = computed(() => formatDay(props.project.createdAt));
 const href = computed(() => routeHash({ name: 'project', id: props.project.id, tab: 'regie' }));
 
@@ -54,8 +56,10 @@ function pick(action) {
           <li role="none"><button type="button" role="menuitem" tabindex="-1" @click="pick('rename')"><Icon name="edit" /> Renommer</button></li>
           <li v-if="canDuplicate" role="none"><button type="button" role="menuitem" tabindex="-1" @click="pick('duplicate')"><Icon name="plus" /> Dupliquer</button></li>
           <li v-if="canTransfer" role="none"><button type="button" role="menuitem" tabindex="-1" @click="pick('transfer')"><Icon name="users" /> Transférer vers une org</button></li>
+          <li v-if="actions.includes('export')" role="none"><button type="button" role="menuitem" tabindex="-1" @click="pick('export')"><Icon name="download" /> Exporter</button></li>
           <template v-if="canDelete">
             <li class="sep" role="separator"></li>
+            <li v-if="actions.includes('archive')" role="none"><button type="button" role="menuitem" tabindex="-1" @click="pick('archive')"><Icon name="archive" /> Archiver</button></li>
             <li role="none">
               <button type="button" role="menuitem" tabindex="-1" class="destructive" :aria-disabled="busy(`projects:del:${project.id}`)" @click="busy(`projects:del:${project.id}`) || pick('remove')">
                 <Icon name="close" /> Supprimer

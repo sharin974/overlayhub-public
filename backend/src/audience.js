@@ -1,6 +1,7 @@
 // Talkshow : question du public à l'antenne
 import { getAsset, listAudience, saveAssetConfig } from './state.js';
 import { broadcast } from './ws/hub.js';
+import { hideChat } from './chat.js';
 
 function save(projectId, patch, visible) {
   const asset = getAsset(projectId, 'audience');
@@ -12,7 +13,9 @@ function save(projectId, patch, visible) {
 
 export function showAudienceQuestion(projectId, id) {
   const q = listAudience(projectId).find((x) => x.id === Number(id));
-  return q ? save(projectId, { current: q.id }, true) : null;
+  if (!q) return null;
+  if (getAsset(projectId, 'chat')?.visible) hideChat(projectId);
+  return save(projectId, { current: q.id }, true);
 }
 
 // La question après la courante (boucle), sinon la première

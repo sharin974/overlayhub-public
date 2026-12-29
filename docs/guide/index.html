@@ -36,14 +36,18 @@
     <ul>
       <li><a href="#demarrage">Premier démarrage</a></li>
       <li><a href="#projet">Premier projet</a></li>
+      <li><a href="#parametres">Paramètres du projet</a></li>
       <li><a href="#vmix">Afficher l'habillage dans vMix</a></li>
       <li><a href="#companion">Piloter avec un Stream Deck</a></li>
       <li><a href="#telephone">Piloter depuis un téléphone</a></li>
+      <li><a href="#chat">Message du chat</a></li>
+      <li><a href="#archives">Exporter, importer, archiver</a></li>
     </ul>
     <p class="groupe">Entretenir</p>
     <ul>
       <li><a href="#mise-a-jour">Mettre à jour</a></li>
       <li><a href="#sauvegarde">Sauvegarder</a></li>
+      <li><a href="#etat">Surveiller l'état</a></li>
       <li><a href="#depannage">Dépannage</a></li>
       <li><a href="#desinstaller">Désinstaller</a></li>
     </ul>
@@ -455,6 +459,8 @@ nano .env</code></pre>
             <tr><td><code>OVERLAYHUB_MODE</code></td><td><code>solo</code> (un compte, un projet) ou <code>complet</code>
               (plusieurs comptes, organisations et projets). Toute autre valeur empêche OverlayHub de démarrer.</td></tr>
             <tr><td><code>HTTP_PORT</code></td><td>Port web du panel et des adresses vMix (80 par défaut).</td></tr>
+            <tr><td><code>MAX_IMPORT_MB</code></td><td>Taille maximale d'un fichier .ohub importé, en Mo (2048 par défaut). Voir
+              <a href="#taille">Place disque et taille maximale</a>.</td></tr>
             <tr><td><code>TZ</code></td><td>Fuseau horaire du serveur, par exemple <code>Europe/Paris</code>,
               <code>Europe/Brussels</code>, <code>America/Montreal</code> : heure des journaux et nom des dossiers de
               sauvegarde (<code>backups</code>). L'horloge affichée à l'antenne, elle, suit l'heure du PC qui fait tourner
@@ -520,14 +526,41 @@ nano .env</code></pre>
         <li><strong>Habillage</strong> : les contenus (noms des lower thirds, partenaires, questions du quiz, équipes,
           écrans d'intro, de pause et de fin), les positions et le thème ;</li>
         <li><strong>Médias</strong> : les fichiers envoyés (logos, images, vidéos) ;</li>
-        <li><strong>Adresses</strong> : les adresses pour vMix, Companion et les téléphones.</li>
+        <li><strong>Sorties</strong> : les adresses des pages à ajouter en « source navigateur » (vMix, OBS…) ;</li>
+        <li><strong>Pilotage</strong> : les adresses pour Companion, Social Stream Ninja et les téléphones.</li>
       </ul>
       <div class="encadre info">
         <strong>Version solo : un projet à la fois</strong>
         <p>L'accueil affiche alors « La version solo est limitée à un projet. ». Pour repartir de zéro, supprimez le projet
-          (menu de sa vignette sur l'accueil, « Supprimer ») : vous pourrez en créer un autre. Pour en avoir plusieurs, passez
+          (menu de sa vignette sur l'accueil, « Supprimer ») : vous pourrez en créer un autre. Vous pouvez aussi le
+          <a href="#archives">garder dans un fichier</a>, ou importer un projet qui le remplacera. Pour en avoir plusieurs, passez
           en version complète (<a href="#reglages">réglage <code>OVERLAYHUB_MODE</code></a>).</p>
       </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="parametres" aria-labelledby="parametres-titre">
+      <span class="etiquette">Pour tous</span>
+      <h2 id="parametres-titre">Paramètres du projet</h2>
+      <p>Chaque projet choisit les <strong>éléments</strong> qu'il utilise : lower third, quiz, scores, chrono, question du
+        public, message du chat… Au départ, ce sont ceux du type choisi (Talkshow ou Jeux IRL). Vous pouvez en ajouter ou en
+        retirer, projet par projet : un quiz ou un chrono dans un talkshow, par exemple.</p>
+      <ol class="etapes">
+        <li>
+          <p>Ouvrez le projet, onglet <strong>Habillage</strong>, puis <strong>Paramètres</strong> (la dernière rubrique).</p>
+        </li>
+        <li>
+          <p>Cochez ou décochez les éléments. Chaque case est enregistrée aussitôt.</p>
+          <p class="voir">la Régie et le téléphone ne proposent plus les éléments décochés.</p>
+        </li>
+      </ol>
+      <p>Un élément décoché <strong>quitte l'antenne</strong> s'il y était. Son contenu (textes, questions, équipes…) est
+        gardé : recochez la case pour le retrouver. Son curseur disparaît aussi de Habillage › <strong>Positions</strong>.</p>
+      <p>Dans l'Habillage, certaines rubriques suivent les cases : <strong>Plateau</strong> (carton de sujet, question du
+        public), <strong>Épreuves</strong> (carton d'épreuve), <strong>Quiz</strong> et <strong>Équipes</strong> (scores).
+        Les rubriques <strong>Éléments</strong> (logo, horloge, appel à l'action), <strong>Partenaires</strong> et
+        <strong>Lower thirds</strong> restent toujours affichées. Le bouton <strong>Revenir aux éléments du type</strong> remet la liste de
+        départ.</p>
     </section>
 
     <!-- ================================================================== -->
@@ -538,11 +571,11 @@ nano .env</code></pre>
         se mettent à jour toutes seules quand vous agissez dans la Régie.</p>
       <ol class="etapes">
         <li>
-          <p>Dans le panel, projet ouvert, allez dans l'onglet <strong>Adresses</strong>. À la ligne <strong>Écran principal
+          <p>Dans le panel, projet ouvert, allez dans l'onglet <strong>Sorties</strong>. À la ligne <strong>Écran principal
             du live</strong>, cliquez sur <strong>Copier</strong>.</p>
           <figure>
-            <img src="img/adresses.webp" width="1280" height="800" alt="Onglet Adresses : liste des adresses pour vMix (écran principal, intro, pause, fin, lower thirds, logo), chacune avec un bouton Copier." loading="lazy">
-            <figcaption>L'onglet Adresses : une adresse par écran, chacune avec son bouton « Copier ».</figcaption>
+            <img src="img/adresses.webp" width="1280" height="800" alt="Onglet Sorties : liste des adresses pour vMix (écran principal, intro, pause, fin, lower thirds, logo), chacune avec un bouton Copier." loading="lazy">
+            <figcaption>L'onglet Sorties : une adresse par écran, chacune avec son bouton « Copier ».</figcaption>
           </figure>
         </li>
         <li>
@@ -576,6 +609,14 @@ nano .env</code></pre>
       </div>
       <p>Ces adresses ne changent pas quand vous modifiez le style, les couleurs ou les positions. Elles changent seulement
         si l'adresse IP du serveur change : d'où l'intérêt de la réserver dans la box.</p>
+      <h3 id="nommer">Nommer vos sorties (conseillé)</h3>
+      <p>Chaque entrée vMix connectée est une <strong>sortie</strong>. Pour la reconnaître dans la Régie, ajoutez
+        <code>?nom=</code> et un nom de votre choix à la fin de son adresse :</p>
+<pre><code>http://&lt;adresse IP&gt;/o/&lt;clé&gt;/live?nom=Salle</code></pre>
+      <p>Si l'adresse contient déjà un <code>?</code>, ajoutez plutôt <code>&amp;nom=Salle</code>. Le nom accepte les
+        lettres, les chiffres, les espaces, <code>-</code> et <code>_</code> (40 caractères au plus). Sans nom, une sortie
+        s'affiche avec sa page et l'adresse IP de l'ordinateur. Sous Windows et macOS (Docker Desktop), toutes les sorties
+        peuvent avoir la même adresse : nommez alors chaque entrée.</p>
     </section>
 
     <!-- ================================================================== -->
@@ -586,7 +627,7 @@ nano .env</code></pre>
         une adresse qui contient la <strong>clé de contrôle</strong> du projet, suivie de l'action voulue.</p>
       <ol class="etapes">
         <li>
-          <p>Dans le panel, onglet <strong>Adresses</strong>, carte <strong>Companion / Stream Deck</strong> : cliquez sur
+          <p>Dans le panel, onglet <strong>Pilotage</strong>, carte <strong>Companion / Stream Deck</strong> : cliquez sur
             <strong>Copier</strong>. L'adresse copiée contient la clé, même si elle est masquée à l'écran.</p>
           <figure>
             <img src="img/companion.webp" width="1084" height="600" alt="Carte Companion / Stream Deck : adresse de pilotage avec la clé masquée, boutons Afficher la clé, Copier et Régénérer la clé, puis liste des actions possibles." loading="lazy">
@@ -634,7 +675,7 @@ nano .env</code></pre>
             avoir été ouvert avec l'adresse IP du serveur (le lien la reprend).</p>
         </li>
         <li>
-          <p>Onglet <strong>Adresses</strong>, carte <strong>Pilotage par téléphone</strong> : cliquez sur
+          <p>Onglet <strong>Pilotage</strong>, carte <strong>Pilotage par téléphone</strong> : cliquez sur
             <strong>Afficher le QR code</strong>, puis scannez-le avec l'appareil photo du téléphone. Vous pouvez aussi
             cliquer sur <strong>Copier</strong> et envoyer le lien.</p>
         </li>
@@ -642,7 +683,7 @@ nano .env</code></pre>
       <div class="duo">
         <figure>
           <img src="img/telephone-qr.webp" width="1084" height="507" alt="Carte Pilotage par téléphone : lien de pilotage, boutons Copier et Masquer le QR code, QR code affiché." loading="lazy">
-          <figcaption>Le QR code à scanner, dans l'onglet Adresses.</figcaption>
+          <figcaption>Le QR code à scanner, dans l'onglet Pilotage.</figcaption>
         </figure>
         <figure class="telephone">
           <img src="img/pilote-telephone.webp" width="390" height="844" alt="Page de pilotage sur un téléphone : nom du projet, état Connecté, éléments avec leurs boutons Afficher." loading="lazy">
@@ -657,6 +698,200 @@ nano .env</code></pre>
           <strong>Régénérer la clé</strong> (carte Companion / Stream Deck) : les téléphones sont déconnectés, et il faut
           recopier l'adresse dans les touches Companion.</p>
       </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="chat" aria-labelledby="chat-titre">
+      <span class="etiquette">Facultatif</span>
+      <h2 id="chat-titre">Message du chat</h2>
+      <p>La régie voit arriver les messages du chat (YouTube, Twitch, Facebook, TikTok…) et en passe un à l'antenne, avec son
+        auteur et sa plateforme. Les messages sont captés par <strong>Social Stream Ninja</strong> (SSN), un logiciel gratuit
+        distinct d'OverlayHub.</p>
+      <p><strong>Aucun message ne passe à l'antenne tout seul</strong> : c'est la régie qui affiche et masque.</p>
+      <p>Internet est nécessaire sur le <strong>PC qui fait tourner SSN</strong>, et seulement sur lui : le serveur reste hors
+        ligne. Ce PC doit aussi être sur le même réseau que le serveur.</p>
+
+      <h3>Régler Social Stream Ninja</h3>
+      <ol class="etapes">
+        <li>
+          <p>Vérifiez que l'élément <strong>Message du chat</strong> est coché dans les <a href="#parametres">Paramètres</a> du
+            projet. Il l'est d'office pour un Talkshow ou des Jeux IRL.</p>
+        </li>
+        <li>
+          <p>Sur le PC qui suit le chat, installez l'extension <strong>Social Stream Ninja</strong> dans Chrome (voir
+            socialstream.ninja), ouvrez les chats de vos plateformes, puis le <strong>dock</strong> de SSN : la page qui
+            rassemble tous les messages.</p>
+        </li>
+        <li>
+          <p>Dans le panel d'OverlayHub, onglet <strong>Pilotage</strong>, carte <strong>Social Stream Ninja</strong> :
+            cliquez sur <strong>Copier</strong>.</p>
+        </li>
+        <li>
+          <p>Dans la barre d'adresse du dock, collez ce texte <strong>à la fin de l'adresse</strong>, sans espace, puis
+            appuyez sur <kbd>Entrée</kbd>. Le texte collé a cette forme :</p>
+<pre><code>&amp;postserver=http://&lt;adresse IP&gt;/api/control/&lt;clé de contrôle&gt;/chat/ssn</code></pre>
+        </li>
+        <li>
+          <p>Essayez : écrivez un message dans l'un de vos chats, puis <strong>mettez-le en avant</strong> dans le dock.</p>
+          <p class="voir">le message apparaît dans la Régie, carte <strong>Messages du chat</strong>.</p>
+        </li>
+      </ol>
+
+      <h3>Deux façons de travailler</h3>
+      <p>SSN n'envoie à OverlayHub que les messages <strong>mis en avant</strong> dans le dock.</p>
+      <ul>
+        <li><strong>Une personne s'occupe du chat</strong> : gardez la mise en avant à la main. Elle trie dans le dock, et
+          seuls les messages retenus arrivent à la régie.</li>
+        <li><strong>Petite équipe</strong> : activez la mise en avant automatique de SSN. Tout le chat arrive à la régie, qui
+          choisit.</li>
+      </ul>
+      <p>Dans les deux cas, rien ne passe à l'antenne sans un clic dans la Régie.</p>
+
+      <h3>Pendant le direct</h3>
+      <ul>
+        <li><strong>Afficher</strong>, à côté d'un message, le met à l'antenne. Il y reste jusqu'à
+          <strong>Masquer</strong>, l'affichage d'un autre message, <strong>Vider</strong>, l'affichage d'une question
+          du public, ou le décochage de l'élément dans Paramètres.</li>
+        <li>Tant que la souris est sur la liste (au doigt : jusqu’au prochain toucher en dehors), elle ne bouge pas : les messages arrivés
+          entre-temps sont comptés au-dessus (« 3 nouveaux messages »), un clic les affiche.</li>
+        <li><strong>Vider</strong> efface la liste et retire le message de l'antenne.</li>
+        <li>La liste garde les <strong>50 derniers messages</strong>. Celui qui est à l'antenne n'en sort jamais.</li>
+        <li>Le message du chat et la question du public ne sont jamais à l'écran ensemble : afficher l'un masque l'autre.</li>
+        <li>Sur le <a href="#telephone">téléphone de pilotage</a>, la même carte est disponible (sans « Vider »).</li>
+        <li>Avec <a href="#companion">Companion</a> : <code>chat/latest/show</code> affiche le dernier message reçu,
+          <code>chat/hide</code> masque, <code>chat/toggle</code> bascule.</li>
+      </ul>
+      <p>La place du message se règle dans Habillage › <strong>Positions</strong>.</p>
+
+      <div class="encadre attention">
+        <strong>L'adresse du dock contient la clé de contrôle</strong>
+        <p>Ne la montrez pas à l'écran et ne la partagez pas. Si vous cliquez sur <strong>Régénérer la clé</strong>, copiez à
+          nouveau le texte de la carte Social Stream Ninja et remplacez l'ancien dans l'adresse du dock.</p>
+      </div>
+
+      <h3>Aucun message n'arrive ?</h3>
+      <ul>
+        <li>Le message a-t-il été mis en avant dans le dock ? Sinon SSN ne l'envoie pas.</li>
+        <li>L'élément <strong>Message du chat</strong> est-il coché dans les Paramètres du projet ?</li>
+        <li>L'adresse collée contient-elle la bonne adresse IP du serveur et la clé actuelle ? Dans le doute, recopiez-la.</li>
+        <li>Un message fait seulement d'images (émoticônes d'une plateforme) n'est pas repris.</li>
+        <li>Sur le serveur, regardez le journal pendant que vous mettez un message en avant : une ligne contenant
+          <code>chat/ssn</code> doit apparaître (<kbd>Ctrl</kbd>+<kbd>C</kbd> pour quitter).</li>
+      </ul>
+<pre><code>cd ~/overlayhub
+docker compose logs -f api</code></pre>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="archives" aria-labelledby="archives-titre">
+      <span class="etiquette">Pour tous</span>
+      <h2 id="archives-titre">Exporter, importer, archiver</h2>
+      <p>Un projet entier, avec ses réglages, ses contenus et ses médias, tient dans un seul fichier <strong>.ohub</strong>.
+        Ce fichier sert à garder une copie avant un événement, à faire de la place sur le serveur, ou à passer un projet à
+        une autre installation d'OverlayHub. Il ne contient ni compte, ni mot de passe de connexion, ni réglage des caméras.</p>
+      <div class="tableau">
+        <table>
+          <thead><tr><th scope="col">Bouton</th><th scope="col">Où</th><th scope="col">Effet</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Exporter</th><td>Accueil, menu « … » de la vignette du projet</td><td>Télécharge une copie
+              (.ohub). Rien n'est supprimé. Ouvert à toute personne qui a accès au projet.</td></tr>
+            <tr><th scope="row">Importer</th><td>Accueil, vignette « Importer »</td><td>Recrée un projet à partir d'un fichier
+              .ohub. En version complète, vous choisissez l'espace : « Mes projets » ou une de vos organisations.</td></tr>
+            <tr><th scope="row">Archiver</th><td>Accueil, menu « … » de la vignette du projet</td><td><strong>Retire</strong> le
+              projet du panel, garde son archive 30 jours sur le serveur et lance son téléchargement. Réservé à qui peut le
+              supprimer.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Le fichier arrive dans le dossier des téléchargements de l'appareil où vous utilisez le panel. Vérifiez qu'il y est.
+        L'export et l'import copient de gros fichiers et occupent le serveur : <strong>évitez de les lancer pendant un
+        direct</strong>. Le serveur en traite un seul à la fois.</p>
+
+      <h3 id="adresses-gardees">Les adresses vMix et Companion</h3>
+      <p>La boîte « Exporter » propose la case <strong>« Garder les adresses vMix et Companion (même serveur) »</strong>,
+        décochée au départ.</p>
+      <ul>
+        <li><strong>Décochée</strong> : le fichier ne contient aucune clé. Le projet importé reçoit de nouvelles clés (sauf
+          <a href="#chez-soi">remplacement en version solo</a>). C'est le bon choix pour donner un projet à quelqu'un.</li>
+        <li><strong>Cochée</strong> : le fichier contient les clés du projet, dont la clé de pilotage. À l'import, elles sont
+          reprises si aucun autre projet du serveur ne les utilise (sauf remplacement en version solo : les clés du projet
+          remplacé sont gardées). À garder pour vous.</li>
+      </ul>
+      <div class="encadre attention">
+        <strong>Un fichier obtenu avec « Archiver » contient toujours la clé de pilotage</strong>
+        <p>Ne le transmettez à personne. Pour donner un projet, utilisez « Exporter » sans cocher la case.</p>
+      </div>
+      <p>Quand le panel affiche <strong>« Nouvelles adresses : refaites les inputs vMix et les boutons Companion »</strong>,
+        recopiez les adresses depuis les onglets <strong>Sorties</strong> et <strong>Pilotage</strong> du projet dans <a href="#vmix">vMix</a>,
+        <a href="#companion">Companion</a> et, au besoin, sur les <a href="#telephone">téléphones</a>. Les adresses
+        contiennent aussi l'adresse IP du serveur : sur un autre ordinateur, il faut toujours les recopier, même quand les
+        clés sont gardées.</p>
+
+      <h3 id="archiver">Archiver un projet</h3>
+      <p>Le projet disparaît de l'accueil et son archive apparaît plus bas, dans <strong>Archives</strong>, avec le nombre de
+        jours restants. Elle est <strong>gardée 30 jours sur le serveur, puis supprimée</strong>.</p>
+      <div class="encadre attention">
+        <strong>Rangez l'archive en lieu sûr</strong>
+        <p>Si vous souhaitez conserver le projet, gardez le fichier .ohub téléchargé sur un disque externe ou un NAS. Après
+          30 jours, c'est la seule copie. La <a href="#sauvegarde">sauvegarde automatique</a> ne contient pas les archives.</p>
+      </div>
+      <ul>
+        <li><strong>Télécharger</strong> : récupère le fichier à nouveau.</li>
+        <li><strong>Restaurer</strong> : remet le projet dans son espace, avec ses adresses si elles sont libres. L'archive
+          sort alors de la liste.</li>
+        <li><strong>Supprimer maintenant</strong> : libère la place sans attendre.</li>
+      </ul>
+      <p>En version complète, ces archives sont visibles de ceux qui pouvaient archiver le projet (son propriétaire, ou les
+        administrateurs de l'organisation). L'administrateur du serveur les voit toutes dans Administration et peut les
+        supprimer.</p>
+
+      <h3 id="chez-soi">Préparer un projet sur un serveur, l'utiliser chez soi</h3>
+      <p>Par exemple : un projet préparé sur le serveur d'une association, repris sur votre ordinateur en version solo.</p>
+      <ol class="etapes">
+        <li>
+          <p><strong>Sur le serveur</strong> où le projet a été préparé : menu de sa vignette, <strong>Exporter</strong>,
+            sans cocher la case des adresses. Transmettez le fichier .ohub (clé USB, partage de fichiers…).</p>
+        </li>
+        <li>
+          <p><strong>Chez vous</strong> : installez OverlayHub en suivant ce guide (parcours <a href="#debian">Debian</a>,
+            <a href="#windows">Windows</a> ou <a href="#macos">macOS</a>). S'il est déjà installé, faites d'abord une
+            <a href="#mise-a-jour">mise à jour</a>.</p>
+        </li>
+        <li>
+          <p>Connectez-vous et, sur l'accueil, cliquez sur <strong>Importer</strong>, choisissez le fichier, puis validez.</p>
+          <p class="voir">le message « Le projet est importé. » et la vignette du projet.</p>
+        </li>
+        <li>
+          <p>Recopiez les adresses des onglets <strong>Sorties</strong> et <strong>Pilotage</strong> dans votre vMix et votre Companion.</p>
+        </li>
+      </ol>
+      <div class="encadre info">
+        <strong>Version solo : l'import remplace le projet</strong>
+        <p>Si un projet existe déjà, le panel l'annonce avant l'envoi et propose <strong>« Exporter le projet actuel »</strong>.
+          Après « Remplacer et importer », l'ancien projet et ses fichiers sont supprimés, sans archive de 30 jours. Le projet
+          importé <strong>garde les adresses de l'ancien</strong> : vos inputs vMix et vos boutons Companion continuent de
+          marcher. La restauration d'une archive fonctionne de la même façon. Avec plusieurs projets (après un passage de la
+          version complète à solo), l'import est refusé tant qu'il n'en reste pas un seul.</p>
+      </div>
+
+      <h3 id="compatibilite">Versions d'OverlayHub</h3>
+      <p>Un fichier .ohub s'importe dans la même version ou une version plus récente. Si le message « Archive d'une version
+        plus récente d'OverlayHub » s'affiche, ou si le bouton « Importer » n'existe pas, faites d'abord la
+        <a href="#mise-a-jour">mise à jour</a> de ce serveur.</p>
+
+      <h3 id="taille">Place disque et taille maximale</h3>
+      <p>Pendant un import, le serveur a besoin d'environ <strong>trois fois la taille du fichier</strong> en espace libre.
+        S'il en manque, l'opération est refusée et le message indique combien.</p>
+      <p>Exporter et archiver demandent aussi de la place libre : la taille de l'archive, et pour « Archiver » celle du plus
+        gros média en plus.</p>
+      <p>Un fichier importé est limité à 2048 Mo. Pour aller plus loin, ajoutez ou modifiez dans <code>.env</code> la ligne
+        <code>MAX_IMPORT_MB=4096</code> (un nombre entier de Mo), puis appliquez :</p>
+<pre><code>cd ~/overlayhub
+nano .env
+docker compose up -d</code></pre>
+      <p>Chaque média du fichier doit aussi respecter les limites de ce serveur : vidéos (<code>MAX_VIDEO_MB</code>, 300 Mo
+        par défaut), images (20 Mo), polices (5 Mo). Un projet venu d'un serveur réglé plus haut est refusé avec « média
+        trop lourd » : augmentez alors <code>MAX_VIDEO_MB</code>. La restauration depuis « Archives » n'a pas ces limites.</p>
     </section>
 
     <!-- ================================================================== -->
@@ -690,7 +925,46 @@ nano .env</code></pre>
         <li>le dossier <strong><code>data</code></strong> : la base (projets, réglages, comptes) et les médias envoyés ;</li>
         <li>le fichier <strong><code>.env</code></strong> : les réglages et les mots de passe.</li>
       </ul>
-      <h3>Faire une sauvegarde</h3>
+      <p>Pour une copie d'un seul projet, utilisez plutôt <a href="#archives">Exporter</a>. Les projets archivés ne sont pas
+        dans la sauvegarde automatique : téléchargez ceux que vous voulez conserver.</p>
+      <h3>Sauvegarde automatique (base et médias)</h3>
+      <p>Cette commande sauvegarde la base et les médias <strong>sans arrêter OverlayHub</strong>, même pendant une
+        émission :</p>
+<pre><code>cd ~/overlayhub
+./scripts/backup.sh</code></pre>
+      <p class="voir">une ligne <code>Sauvegarde : backups/auto/</code> suivie de la date et de l'heure.</p>
+      <p>Les 7 dernières sauvegardes sont gardées (réglage <code>BACKUP_KEEP</code> dans <code>.env</code>). Pour les
+        recopier aussi sur un disque externe ou un NAS, réglez <code>BACKUP_DEST</code> avec le chemin d'un dossier (par
+        exemple <code>/media/disque/overlayhub</code>) ou une adresse <code>serveur:dossier</code>, entre guillemets s'il y
+        a des espaces. La copie utilise l'outil <code>rsync</code> (sous Debian : <code>sudo apt install -y rsync</code>).
+        Le disque doit être formaté pour Linux (ext4) ou être un NAS : une clé au format FAT ou exFAT ne convient pas.</p>
+      <p>Avant la première copie, le disque branché, créez une fois le <strong>fichier témoin</strong> dans ce dossier
+        (sur le serveur distant s'il s'agit d'une adresse <code>serveur:dossier</code>) :</p>
+<pre><code>touch /media/disque/overlayhub/.overlayhub-sauvegardes</code></pre>
+      <p>Sans ce fichier (dossier mal écrit, disque débranché), rien n'est copié et le script le signale ; la sauvegarde
+        dans <code>backups/auto</code> est quand même faite.</p>
+      <div class="encadre attention">
+        <strong>Un dossier réservé à la copie</strong>
+        <p>Le dossier indiqué dans <code>BACKUP_DEST</code> devient une copie exacte des sauvegardes : <strong>tout autre
+          fichier qui s'y trouve est effacé</strong>.</p>
+      </div>
+      <p>Sur un serveur Debian, la sauvegarde peut se faire seule chaque nuit à 4 h (si l'ordinateur est allumé). Tapez
+        <code>crontab -e</code>, ajoutez cette ligne à la fin, puis enregistrez :</p>
+<pre><code>0 4 * * * cd ~/overlayhub &amp;&amp; mkdir -p backups &amp;&amp; ./scripts/backup.sh &gt;&gt; backups/backup.log 2&gt;&amp;1</code></pre>
+      <p>Le fichier <code>.env</code> n'est pas dans ces sauvegardes : copiez-le une fois ailleurs, en lieu sûr (il contient
+        vos mots de passe).</p>
+      <p>Pour remettre une sauvegarde automatique, remplacez <code>&lt;date&gt;</code> par le nom de son dossier. Les données
+        actuelles sont remplacées :</p>
+<pre><code>cd ~/overlayhub
+docker compose down
+rm -f data/db.sqlite-wal data/db.sqlite-shm
+cp backups/auto/&lt;date&gt;/db.sqlite* data/
+rm -rf data/media
+cp -a backups/auto/&lt;date&gt;/media data/media
+docker compose up -d</code></pre>
+      <p>Si le dossier contient <code>media.tar.gz</code> au lieu de <code>media</code>, remplacez la ligne
+        <code>cp -a</code> par <code>tar -xzf backups/auto/&lt;date&gt;/media.tar.gz -C data</code>.</p>
+      <h3>Sauvegarde complète, réglages compris</h3>
       <p>Arrêtez OverlayHub le temps de la copie, pour que la base soit enregistrée proprement (pas pendant une émission) :</p>
 <pre><code>cd ~/overlayhub
 docker compose stop api
@@ -711,10 +985,35 @@ tar -xzf ~/overlayhub-sauvegarde-AAAA-MM-JJ.tar.gz
 ./scripts/install.sh</code></pre>
       <p>Remplacez <code>AAAA-MM-JJ</code> par la date du fichier. Le script garde le <code>.env</code> restauré : vos projets,
         vos mots de passe et la clé de chaque projet reviennent à l'identique. Les adresses vMix ne restent valables que si
-        le nouveau serveur a la même adresse IP ; sinon, recopiez-les depuis l'onglet Adresses.</p>
+        le nouveau serveur a la même adresse IP ; sinon, recopiez-les depuis l'onglet Sorties.</p>
       <p><strong>Sauvegarde faite sous Debian ou Windows, restaurée sur un Mac</strong> : avant <code>install.sh</code>,
         ouvrez <code>.env</code> (<code>nano .env</code>) et remplacez la ligne <code>DOZZLE_DATA=/opt/dozzle</code> par
         <code>DOZZLE_DATA=./data/dozzle</code>. Sinon Docker refuse de démarrer (<code>mounts denied</code>).</p>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="etat" aria-labelledby="etat-titre">
+      <span class="etiquette">Entretien</span>
+      <h2 id="etat-titre">Surveiller l'état</h2>
+      <h3>Dans la Régie</h3>
+      <p>En haut de la Régie, des voyants montrent chaque sortie vMix connectée, le dernier appel de Companion, les
+        téléphones de pilotage, et le serveur (joignable, disque, température).</p>
+      <p>Si une sortie se coupe, un bandeau « Sortie … déconnectée depuis … » apparaît après quelques secondes, sans son,
+        aussi sur le téléphone de pilotage. Il disparaît quand la sortie revient. Si vous avez fermé cette page
+        volontairement, cliquez sur <strong>Ignorer</strong> : l'alerte disparaît pour tous les appareils. Les écrans ouverts
+        depuis le panel (« Voir l'écran ») ne comptent pas comme des sorties. Pensez à
+        <a href="#nommer">nommer vos sorties</a>.</p>
+      <h3>L'état du serveur</h3>
+      <p>Pour l'administrateur : bouton rond en haut à droite › <strong>Administration</strong> ›
+        <strong>État du serveur</strong>. Chaque service et chaque mesure (disque, mémoire, température, charge…) a sa
+        tuile : « OK », « Attention » ou « En panne ». « Non installé » et « Non disponible » sont normaux pour les
+        éléments absents (la température n'est souvent pas lisible sous Windows et macOS).</p>
+      <h3>Depuis le terminal</h3>
+<pre><code>cd ~/overlayhub
+./scripts/healthcheck.sh</code></pre>
+      <p class="voir"><code>OverlayHub : tout va bien (ok).</code> Sinon, le message dit « attention » ou « en panne », ou
+        qu'OverlayHub est injoignable. Pour une surveillance automatique, le script se termine avec le code 0 (tout va
+        bien), 1 (attention) ou 2 (panne ou injoignable).</p>
     </section>
 
     <!-- ================================================================== -->
@@ -785,14 +1084,14 @@ docker compose logs --tail 50 api</code></pre>
         <dd>
           <ul>
             <li>Ouvrez la même adresse dans un navigateur en ajoutant <code>?debug=1</code> à la fin. « Adresse d'overlay
-              incomplète ou inconnue » signifie que l'adresse est mal copiée : recopiez-la depuis l'onglet Adresses.</li>
+              incomplète ou inconnue » signifie que l'adresse est mal copiée : recopiez-la depuis l'onglet Sorties.</li>
             <li>Un élément n'apparaît que s'il est affiché depuis la Régie : cliquez sur <strong>Afficher</strong>.</li>
             <li>Si l'adresse IP du serveur a changé, recopiez les adresses dans vMix (et réservez l'adresse dans la box).</li>
           </ul>
         </dd>
 
         <dt>Le téléphone affiche « Lien expiré » ou « Lien invalide »</dt>
-        <dd><p>La clé de contrôle a été régénérée, ou le lien est incomplet : scannez à nouveau le QR code de l'onglet Adresses.</p></dd>
+        <dd><p>La clé de contrôle a été régénérée, ou le lien est incomplet : scannez à nouveau le QR code de l'onglet Pilotage.</p></dd>
 
         <dt>La mise à jour affiche « modifications locales non commitées »</dt>
         <dd><p>Un fichier d'OverlayHub a été modifié dans le dossier (<code>.env</code> n'est pas concerné). La commande

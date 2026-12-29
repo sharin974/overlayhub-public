@@ -45,7 +45,7 @@ test('projet talkshow', async () => {
 
 test('projet libre : aucun contenu ajouté', async () => {
   const p = await createProject(app, token, { name: 'Libre' });
-  assert.equal(p.layers.length, 13);
+  assert.equal(p.layers.length, 14);
   const s = await state(p);
   assert.equal(s.teams.length, 0);
   assert.equal(s.challenges.length, 0);

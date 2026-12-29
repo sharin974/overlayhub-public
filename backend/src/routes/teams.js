@@ -7,7 +7,7 @@ import { controlRoute } from '../control.js';
 import { saveImageFromRequest, deleteMediaIfUnused, HttpError } from '../media.js';
 import { orderIds, isColor } from '../validate.js';
 
-const MAX_ROUNDS = 30;
+export const MAX_ROUNDS = 30;
 
 function publish(projectId) {
   const list = listTeams(projectId);
@@ -21,7 +21,7 @@ function teamRow(eventId, id) {
   return row;
 }
 
-function fields(body) {
+export function fields(body) {
   const out = {};
   if (typeof body?.name === 'string') out.name = body.name.trim().slice(0, 60);
   if (typeof body?.short === 'string') out.short = body.short.trim().slice(0, 6).toUpperCase();

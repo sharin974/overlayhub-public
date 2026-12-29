@@ -157,6 +157,16 @@ const MIGRATIONS = [
      text TEXT NOT NULL,
      position INTEGER NOT NULL DEFAULT 0
    );`,
+  // 4 : éléments activés par projet (NULL = ceux du type) et messages du chat
+  `ALTER TABLE events ADD COLUMN layers TEXT;
+   CREATE TABLE chat_messages (
+     id INTEGER PRIMARY KEY,
+     event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+     platform TEXT NOT NULL DEFAULT '',
+     author TEXT NOT NULL DEFAULT '',
+     text TEXT NOT NULL,
+     received_at INTEGER NOT NULL          -- millisecondes
+   );`,
 ];
 
 const applied = db.pragma('user_version', { simple: true });

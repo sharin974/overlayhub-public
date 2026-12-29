@@ -18,6 +18,8 @@
 //      (safe-y + 8 + 72), qui laisse passer les scores face-à-face du haut (`leftColumnTop`).
 //   6. Carton d'épreuve visible → les scores en liste (3 équipes et plus, à gauche) descendent sous le carton
 //      (`scoreListTop`).
+//   7. Message du chat (jusqu'à 7 lignes) : jamais au-dessus de la marge haute, quitte à recouvrir ce qui est
+//      dessous quand le quiz et le bandeau ne lui laissent pas la place (`chatMaxBottom`).
 
 export const GAP = 16;
 export const TICKER_H = 100;
@@ -25,6 +27,7 @@ export const BOTTOM = { cta: 8, quiz: 20, lower: 130 }; // décalage du bas natu
 export const BUG_MAX = 1400;
 export const BUG_MIN = 250;
 export const STAGE_W = 1920;
+export const STAGE_H = 1080;
 export const CHALLENGE_TOP = 72;     // haut du carton d'épreuve sous le haut de l'horloge (horloge en haut à gauche)
 export const SCORE_LIST_TOP = 200;   // haut naturel des scores en liste
 
@@ -36,6 +39,7 @@ export function computeLayout({
   bug = null,            // { visible, pos: 'top-left'|'top-right', margin, height }
   clockPos = 'top-left',
   challenge = null,      // { visible, height } du carton d'épreuve
+  chatHeight = 0,
   safeX = 48,
   safeY = 40,
 } = {}) {
@@ -73,5 +77,8 @@ export function computeLayout({
     ? Math.max(SCORE_LIST_TOP, leftColumnTop + Math.round(challenge.height) + GAP)
     : SCORE_LIST_TOP;
 
-  return { bottomInset, quizLift, bugMaxWidth, clockTop, leftColumnTop, scoreListTop };
+  // 7. Plus haute position du bas du message du chat
+  const chatMaxBottom = STAGE_H - safeY - Math.ceil(chatHeight);
+
+  return { chatMaxBottom, bottomInset, quizLift, bugMaxWidth, clockTop, leftColumnTop, scoreListTop };
 }

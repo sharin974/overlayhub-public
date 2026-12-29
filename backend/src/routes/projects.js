@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { db, ensureEventAssets } from '../db/index.js';
-import { KITS, STYLE_KEYS, applyKit, baseTheme, themeOverrides } from '../kits.js';
+import { KITS, STYLE_KEYS, applyKit, baseTheme, themeOverrides, layersOf, LAYER_KEYS } from '../kits.js';
 import { config } from '../config.js';
 import { newKey } from '../keys.js';
 import { HttpError } from '../errors.js';
@@ -14,20 +14,40 @@ import { refuseInSolo, requireUser, requireServerAdmin } from '../auth.js';
 import { loadProject, findProject, canDeleteProject } from '../access.js';
 import { mergeTheme } from '../validate.js';
 import { deleteFontIfUnused } from '../media.js';
-import { getProject } from '../state.js';
+import { getAsset, getProject } from '../state.js';
+import { runAction } from './assets.js';
 import { broadcast, clientCount, closeProject, closePilots } from '../ws/hub.js';
 import { cancelAutoHide } from '../lower.js';
 import { forgetCta } from '../cta.js';
 import { forgetAnnounce } from '../challenges.js';
 
+// Réglages qui citent un média par son adresse /media/…
+export const THEME_MEDIA_KEYS = ['fontUrl', 'fontBodyUrl'];
+export const ASSET_MEDIA_KEYS = ['winImage', 'loseImage'];
+
+// Réécrit (sur place) les références de médias présentes dans un réglage
+export function rewriteMediaRefs(settings, keys, rewrite) {
+  for (const k of keys) if (k in settings) settings[k] = rewrite(settings[k]);
+  return settings;
+}
+
+// Retire (sur place) d'un réglage d'élément tout ce qui concerne « à l'antenne »
+export function offAir(key, settings) {
+  if ('current' in settings) settings.current = null;
+  if ('reveal' in settings) settings.reveal = false;
+  if ('shownAt' in settings) settings.shownAt = 0;
+  if (key === 'timer') Object.assign(settings, { running: false, startedAt: 0, elapsed: 0 });
+  return settings;
+}
+
 const COPY_PARTS = ['look', 'sponsors', 'lowerthirds', 'questions', 'teams', 'challenges', 'audience'];
-const TYPES = Object.keys(KITS);
+export const TYPES = Object.keys(KITS);
 const PAGES = ['main', 'bug', 'live', 'lower', 'intro', 'pause', 'end'];
 const json = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
 
 const PROJECT_SQL = `
   SELECT e.id, e.name, e.type, e.style, e.org_id, e.owner_user_id, e.public_key, e.control_key,
-         e.created_at, o.name AS org_name
+         e.created_at, e.layers, o.name AS org_name
   FROM events e LEFT JOIN orgs o ON o.id = e.org_id`;
 const projectRow = db.prepare(`${PROJECT_SQL} WHERE e.id = ?`);
 const projectCount = db.prepare('SELECT COUNT(*) FROM events').pluck();
@@ -41,7 +61,7 @@ const mediaRows = db.prepare(`
   SELECT id, kind, filename, original_name, mime, size, created_at
   FROM media WHERE event_id = ? ORDER BY created_at DESC, id DESC`);
 
-function cleanName(name) {
+export function cleanName(name) {
   if (typeof name !== 'string' || !name.trim()) throw new HttpError(400, 'Nom obligatoire');
   return name.trim().slice(0, 80);
 }
@@ -70,7 +90,7 @@ function format(row) {
     name: row.name,
     type: row.type,
     style: row.style,
-    layers: (KITS[row.type] ?? KITS.libre).layers,
+    layers: layersOf(row),
     space: spaceOf(row),
     createdAt: row.created_at,
     live: clientCount(row.id),
@@ -99,7 +119,7 @@ function listMedia(id) {
 }
 
 // Org dont l'utilisateur est membre, sinon 404 (existence non révélée)
-function memberOrg(user, orgId) {
+export function memberOrg(user, orgId) {
   const id = Number(orgId);
   if (!Number.isSafeInteger(id) || !memberRole.get(id, user.id)) throw new HttpError(404, 'Organisation introuvable');
   return id;
@@ -113,7 +133,7 @@ export function listProjects(user) {
   };
 }
 
-function createProject(name, { ownerUserId = null, orgId = null, type, style }) {
+export function createProject(name, { ownerUserId = null, orgId = null, type, style }) {
   const slug = `p-${crypto.randomUUID()}`;
   const id = Number(db.prepare(`
     INSERT INTO events (name, slug, owner_user_id, org_id, type, style, public_key, control_key)
@@ -155,11 +175,12 @@ function makeMediaCopier(toEvent) {
 function duplicate(from, toId, style, parts) {
   const fromId = from.id;
   const { copyId, copyUrl } = makeMediaCopier(toId);
+  db.prepare('UPDATE events SET layers = (SELECT layers FROM events WHERE id = ?) WHERE id = ?').run(fromId, toId);
 
   if (parts.includes('look')) {
     // La DA seulement : le thème du style vient du style choisi pour la copie
     const theme = themeOverrides(configOf(fromId).theme, from.style);
-    for (const k of ['fontUrl', 'fontBodyUrl']) if (k in theme) theme[k] = copyUrl(theme[k]);
+    rewriteMediaRefs(theme, THEME_MEDIA_KEYS, copyUrl);
     db.prepare('UPDATE events SET config = ? WHERE id = ?').run(JSON.stringify({ theme }), toId);
     // Les positions réglées pour un style ne valent pas pour un autre
     if (style === from.style) {
@@ -167,12 +188,7 @@ function duplicate(from, toId, style, parts) {
     }
     // Réglages des éléments (positions, styles, effets…), sans ce qui est à l'antenne
     for (const a of db.prepare('SELECT key, config, media_id FROM assets WHERE event_id = ?').all(fromId)) {
-      const c = json(a.config, {});
-      for (const k of ['winImage', 'loseImage']) if (k in c) c[k] = copyUrl(c[k]);
-      if ('current' in c) c.current = null;
-      if ('reveal' in c) c.reveal = false;
-      if ('shownAt' in c) c.shownAt = 0;
-      if (a.key === 'timer') Object.assign(c, { running: false, startedAt: 0, elapsed: 0 });
+      const c = offAir(a.key, rewriteMediaRefs(json(a.config, {}), ASSET_MEDIA_KEYS, copyUrl));
       db.prepare('UPDATE assets SET config = ?, media_id = ?, visible = 0 WHERE event_id = ? AND key = ?')
         .run(JSON.stringify(c), copyId(a.media_id), toId, a.key);
     }
@@ -214,15 +230,25 @@ function duplicate(from, toId, style, parts) {
 
 // Supprime un projet, son contenu (ON DELETE CASCADE) et ses fichiers ; ses minuteurs tombent et
 // ses overlays sont prévenus puis déconnectés
-function deleteProject(id) {
+// En deux temps pour un remplacement : les lignes dans la transaction, le reste une fois validée
+export function deleteProjectRows(id) {
+  const files = db.prepare('SELECT filename FROM media WHERE event_id = ?').all(id);
+  db.prepare('DELETE FROM events WHERE id = ?').run(id);
+  return files;
+}
+
+// replaced : projet remplacé par un import (version solo), ses adresses restent valables
+export function cleanupProject(id, files, { replaced = false } = {}) {
   cancelAutoHide(id);
   forgetCta(id);
   forgetAnnounce(id);
-  const files = db.prepare('SELECT filename FROM media WHERE event_id = ?').all(id);
-  db.prepare('DELETE FROM events WHERE id = ?').run(id);
+  closeProject(id, { replaced });
   for (const f of files) fs.rmSync(path.join(config.mediaDir, f.filename), { force: true });
   fs.rmSync(path.join(config.mediaDir, String(id)), { recursive: true, force: true });
-  closeProject(id);
+}
+
+function deleteProject(id) {
+  cleanupProject(id, deleteProjectRows(id));
 }
 
 export async function projectRoutes(app) {
@@ -269,14 +295,21 @@ export async function projectRoutes(app) {
 
   app.get('/api/projects/:pid/media', project, async (req) => listMedia(req.project.id));
 
-  // { name?, style?, theme? } ; theme: null revient au thème du style (polices de la DA comprises)
+  // { name?, style?, theme?, layers? } ; theme: null revient au thème du style (polices de la DA comprises),
+  // layers: null revient aux éléments du type
   app.patch('/api/projects/:pid', project, async (req) => {
     const { id } = req.project;
-    const { name, type, style, theme } = req.body ?? {};
+    const { name, type, style, theme, layers } = req.body ?? {};
     if (type !== undefined) throw new HttpError(400, 'Le type d\'un projet ne change pas');
     if (style !== undefined && !STYLE_KEYS.includes(style)) {
       throw new HttpError(400, `Style invalide (${STYLE_KEYS.join(', ')})`);
     }
+    if (layers !== undefined && layers !== null
+      && !(Array.isArray(layers) && layers.every((k) => LAYER_KEYS.includes(k)))) {
+      throw new HttpError(400, `Éléments invalides (${LAYER_KEYS.join(', ')})`);
+    }
+    // Dédoublonnés, dans l'ordre de LAYER_KEYS
+    const newLayers = layers && LAYER_KEYS.filter((k) => layers.includes(k));
     const clean = name === undefined ? undefined : cleanName(name);
     const oldStyle = req.project.style;
     const newStyle = style ?? oldStyle;
@@ -302,7 +335,17 @@ export async function projectRoutes(app) {
       if (cfg) db.prepare('UPDATE events SET config = ? WHERE id = ?').run(JSON.stringify(cfg), id);
       // Les positions réglées pour un style ne valent pas pour un autre
       if (restyle) db.prepare("UPDATE events SET style = ?, layout = '{}' WHERE id = ?").run(newStyle, id);
+      if (layers !== undefined) {
+        db.prepare('UPDATE events SET layers = ? WHERE id = ?').run(newLayers && JSON.stringify(newLayers), id);
+      }
     })();
+    // Un élément retiré qui est à l'antenne en sort (son contenu reste)
+    if (layers !== undefined) {
+      const kept = newLayers ?? layersOf({ type: req.project.type });
+      for (const key of req.project.layers) {
+        if (!kept.includes(key) && getAsset(id, key)?.visible) runAction(id, key, 'hide');
+      }
+    }
     fonts.forEach(deleteFontIfUnused); // après l'enregistrement : les réglages ne les citent plus
     // Overlays du projet : nom et thème appliqués tout de suite
     const event = getProject(id);

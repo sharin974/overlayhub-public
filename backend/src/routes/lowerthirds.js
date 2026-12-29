@@ -36,7 +36,7 @@ const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : undefi
 
 // Deux sortes : « person » (prénom, nom, pseudo, rôle, réseau) ou « text » (titre, sous-titre)
 // Pour une personne, titre = « Prénom Nom » (ou le pseudo) et sous-titre = rôle
-function clean(body, existing = {}) {
+export function clean(body, existing = {}) {
   const kind = body?.kind === 'person' || body?.kind === 'text' ? body.kind : (existing.kind || 'text');
   const out = { kind };
   const template = str(body?.template, 41);

@@ -3,15 +3,16 @@
 // ceux de ses orgs (la liste et la suppression de tous les projets passent par /api/admin/projects).
 // Projet inaccessible : 404 « Projet introuvable », jamais 403 (son existence n'est pas révélée).
 import { db } from './db/index.js';
+import { layersOf } from './kits.js';
 import { HttpError } from './errors.js';
-import { requireUser } from './auth.js';
+import { requireUser, requireUserNoTouch } from './auth.js';
 
 const projectById = db.prepare(`
-  SELECT id, name, type, style, org_id, owner_user_id, public_key, control_key FROM events WHERE id = ?`);
+  SELECT id, name, type, style, org_id, owner_user_id, public_key, control_key, layers FROM events WHERE id = ?`);
 const memberRole = db.prepare('SELECT role FROM org_members WHERE org_id = ? AND user_id = ?').pluck();
 
 const projectByKey = db.prepare(`
-  SELECT id, name, type, style, org_id, owner_user_id, public_key, control_key FROM events WHERE control_key = ?`);
+  SELECT id, name, type, style, org_id, owner_user_id, public_key, control_key, layers FROM events WHERE control_key = ?`);
 
 // Forme de req.project
 const toProject = (row) => ({
@@ -19,6 +20,7 @@ const toProject = (row) => ({
   name: row.name,
   type: row.type,
   style: row.style,
+  layers: layersOf(row),
   orgId: row.org_id,
   ownerUserId: row.owner_user_id,
   publicKey: row.public_key,
@@ -40,6 +42,9 @@ function roleFor(user, row) {
   return null;
 }
 
+// Rôle dans un espace (perso ou org), même quand le projet n'existe plus (archives)
+export const spaceRole = (user, { orgId, ownerUserId }) => roleFor(user, { org_id: orgId, owner_user_id: ownerUserId });
+
 // 'owner' | 'org-admin' | 'org-member' | null
 export function projectRole(user, projectId) {
   const id = Number(projectId);
@@ -57,8 +62,9 @@ export function findProject(user, projectId) {
 
 // preHandler de toute route /api/projects/:pid… (à déclarer dans les options de la route :
 // test/isolation.test.js vérifie sa présence sur chaque route enregistrée)
+// Option de route config.noTouch (tableau d'état) : la session n'est pas prolongée
 export async function loadProject(req, reply) {
-  await requireUser(req, reply);
+  await (req.routeOptions.config.noTouch ? requireUserNoTouch : requireUser)(req, reply);
   if (reply.sent) return reply;
   const { project, role } = findProject(req.user, req.params.pid);
   req.project = project;

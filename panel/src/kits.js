@@ -1,9 +1,9 @@
 // Kits côté panel (fonctions pures, testées sous Node) : calques proposés selon le type du projet,
 // libellés des tuiles, éléments à positionner, temps affiché du chrono.
 
-// Calque proposé pour ce projet ? Liste absente ou vide (anciens projets) : tous les calques.
+// Élément proposé pour ce projet ? Liste absente : tous ; liste vide (tout décoché dans Paramètres) : aucun.
 export function hasLayer(layers, key) {
-  return !Array.isArray(layers) || !layers.length || layers.includes(key);
+  return !Array.isArray(layers) || layers.includes(key);
 }
 
 // Tuile de la Régie : calque du type de projet, ou calque hors kit mis à l'antenne autrement (Companion)
@@ -13,6 +13,24 @@ export function consoleTile(layers, key, visible) {
   return { shown: inKit || !!visible, outside: !inKit };
 }
 
+// Cases de la page Paramètres : mêmes clés et même ordre que LAYER_KEYS de l'api
+export const LAYER_LABELS = {
+  lower: 'Lower third',
+  quiz: 'Quiz',
+  scoreboard: 'Scores',
+  logo: 'Logo / cadre',
+  sponsors: 'Partenaires',
+  clock: 'Horloge',
+  cta: 'Appel à l’action',
+  challenge: 'Carton d’épreuve',
+  announce: 'Annonce plein écran',
+  timer: 'Chrono',
+  ranking: 'Classement',
+  topic: 'Carton de sujet',
+  audience: 'Question du public',
+  chat: 'Message du chat',
+};
+
 // Libellés des tuiles de la Régie propres aux kits
 export const TILE_LABELS = {
   challenge: 'Carton d’épreuve',
@@ -21,21 +39,23 @@ export const TILE_LABELS = {
   ranking: 'Classement',
   topic: 'Carton de sujet',
   audience: 'Question du public',
+  chat: 'Message du chat',
 };
 
 // Sections de l'onglet Habillage : [adresse, libellé, calques] ; sans calques = toujours là.
-// Une section reste si l'un de ses calques est proposé (anciens projets : toutes).
+// Une section reste si l'un de ses calques est proposé.
 const SECTIONS = [
   ['elements', 'Éléments'],
   ['partenaires', 'Partenaires'],
   ['lower-thirds', 'Lower thirds'],
   ['plateau', 'Plateau', ['topic', 'audience']],
-  ['epreuves', 'Épreuves', ['challenge']],
+  ['epreuves', 'Épreuves', ['challenge', 'announce', 'timer']],
   ['quiz', 'Quiz', ['quiz']],
-  ['equipes', 'Équipes', ['scoreboard']],
+  ['equipes', 'Équipes', ['scoreboard', 'ranking']],
   ['ecrans', 'Écrans'],
   ['positions', 'Positions'],
   ['theme', 'Thème'],
+  ['parametres', 'Paramètres'],
 ];
 
 export function sectionsFor(layers) {
@@ -43,6 +63,19 @@ export function sectionsFor(layers) {
     .filter(([, , keys]) => !keys || keys.some((k) => hasLayer(layers, k)))
     .map(([s, label]) => [s, label]);
 }
+
+// ---------- Chat ----------
+
+// Liste affichée : figée (frozen) tant que le pointeur est dessus, pour que le clic vise le message lu ;
+// waiting = messages arrivés depuis. Liste vidée ou identifiant réattribué par la base : on reprend la liste reçue.
+export function chatView(frozen, list) {
+  const seen = new Map((frozen || []).map((m) => [m.id, m.receivedAt]));
+  const stale = !frozen || !list.length || list.some((m) => seen.has(m.id) && seen.get(m.id) !== m.receivedAt);
+  return stale ? { list, waiting: 0 } : { list: frozen, waiting: list.filter((m) => !seen.has(m.id)).length };
+}
+
+// Au toucher, « pointerleave » part avant « click » : défiger là décalerait la liste sous le doigt
+export const chatThaw = (frozen, pointerType) => (pointerType === 'touch' ? frozen : null);
 
 // ---------- Positions ----------
 // Éléments dont la position se règle aux curseurs (même liste que POSITION_KEYS de l'api) ;
@@ -59,6 +92,7 @@ export const POSITION_LABELS = {
   timer: 'Chrono',
   topic: 'Carton de sujet',
   audience: 'Question du public',
+  chat: 'Message du chat',
   screen: 'Textes des écrans',
 };
 

@@ -129,3 +129,8 @@ test('horloge et logo en haut à droite, scores face-à-face : les cartons reste
     assert.equal(l.leftColumnTop, computeLayout({ safeY, bug, clockPos: 'top-left', scoreRect }).leftColumnTop);
   }
 });
+
+test('message du chat : position plafonnée pour que le haut du carton reste dans la marge', () => {
+  assert.equal(computeLayout({ chatHeight: 340 }).chatMaxBottom, 1080 - 40 - 340);
+  assert.equal(computeLayout({ chatHeight: 340, safeY: 54 }).chatMaxBottom, 1080 - 54 - 340);
+});

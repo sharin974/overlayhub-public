@@ -6,7 +6,7 @@ export const KIT_STYLES = ['mignon', 'corporate', 'gaming'];
 
 // Éléments déplaçables (même liste que POSITION_KEYS côté api) ; « screen » : bloc de texte des écrans
 export const POSITION_KEYS = [
-  'logo', 'clock', 'scoreboard', 'lower', 'sponsors', 'cta', 'quiz', 'challenge', 'timer', 'topic', 'audience', 'screen',
+  'logo', 'clock', 'scoreboard', 'lower', 'sponsors', 'cta', 'quiz', 'challenge', 'timer', 'topic', 'audience', 'chat', 'screen',
 ];
 
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);

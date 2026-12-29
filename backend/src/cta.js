@@ -4,6 +4,7 @@
 import { db } from './db/index.js';
 import { getAsset, saveAssetConfig } from './state.js';
 import { broadcast } from './ws/hub.js';
+import { layersOf } from './kits.js';
 
 export const CTA_NETWORKS = ['twitch', 'tiktok', 'youtube', 'instagram', 'x', 'kick'];
 const ANIM_MS = 1600; // entrée + sortie
@@ -70,7 +71,9 @@ export function startCta() {
 
   const interval = setInterval(() => {
     try {
-      for (const id of db.prepare("SELECT event_id FROM assets WHERE key = 'cta'").pluck().all()) {
+      for (const row of db.prepare("SELECT e.id, e.type, e.layers FROM events e JOIN assets a ON a.event_id = e.id AND a.key = 'cta'").all()) {
+        if (!layersOf(row).includes('cta')) continue; // élément retiré du projet : pas de relance
+        const { id } = row;
         const asset = getAsset(id, 'cta');
         const every = Number(asset?.config.every) || 0;
         if (every > 0 && !asset.visible && Date.now() - (lastPlay.get(id) ?? startedAt) >= every * 60000) playCta(id);

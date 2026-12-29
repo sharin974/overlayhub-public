@@ -71,9 +71,9 @@ async function onBg(file) {
   <article v-if="screen" class="card">
     <div class="card-head">
       <h2>{{ label }}</h2>
-      <a class="muted push" :href="currentProject.urls[kind]" target="_blank" rel="noopener">Voir l’écran</a>
+      <a class="muted push" :href="trialUrl(currentProject.urls[kind])" target="_blank" rel="noopener">Voir l’écran</a>
     </div>
-    <span class="live-note" style="justify-self: start">Appliqué en direct sur l’input vMix « {{ label }} » (adresse dans l’onglet Adresses)</span>
+    <span class="live-note" style="justify-self: start">Appliqué en direct sur l’input vMix « {{ label }} » (adresse dans l’onglet Sorties)</span>
     <label class="field">Surtitre<input :value="screen.eyebrow" placeholder="ex. Le direct commence bientôt" maxlength="300" @change="set({ eyebrow: $event.target.value }, 'surtitre')"></label>
     <label class="field">Titre<input :value="screen.title" placeholder="« QUIZ|BATTLE » : deux lignes, deux couleurs" maxlength="300" @change="set({ title: $event.target.value }, 'titre')"></label>
     <label class="field">Sous-titre<input :value="screen.subtitle" maxlength="300" @change="set({ subtitle: $event.target.value }, 'sous-titre')"></label>

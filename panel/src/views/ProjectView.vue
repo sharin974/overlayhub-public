@@ -1,9 +1,10 @@
 <script setup>
-// Page d'un projet : quatre onglets (Régie, Habillage, Médias, Adresses) suivant l'adresse #/p/<id>/<onglet>
+// Page d'un projet : cinq onglets (Régie, Habillage, Médias, Sorties, Pilotage) suivant l'adresse #/p/<id>/<onglet>
 import { computed, nextTick, onMounted, watch } from 'vue';
 import { currentProject } from '../api.js';
 import { route, go, routeHash } from '../router.js';
 import DirectConsole from '../components/DirectConsole.vue';
+import HealthStrip from '../components/HealthStrip.vue';
 import LogoCard from '../components/LogoCard.vue';
 import ClockCard from '../components/ClockCard.vue';
 import CtaCard from '../components/CtaCard.vue';
@@ -15,6 +16,8 @@ import ChallengesCard from '../components/ChallengesCard.vue';
 import TimerCard from '../components/TimerCard.vue';
 import TopicCard from '../components/TopicCard.vue';
 import AudienceCard from '../components/AudienceCard.vue';
+import ChatCard from '../components/ChatCard.vue';
+import SettingsCard from '../components/SettingsCard.vue';
 import ScreenCard from '../components/ScreenCard.vue';
 import PositionsCard from '../components/PositionsCard.vue';
 import ThemeCard from '../components/ThemeCard.vue';
@@ -23,10 +26,10 @@ import MediaTab from './MediaTab.vue';
 import { scrollCurrentIntoView } from '../scrollCurrent.js';
 import { hasLayer, sectionsFor } from '../kits.js';
 
-const TABS = [['regie', 'Régie'], ['habillage', 'Habillage'], ['medias', 'Médias'], ['adresses', 'Adresses']];
+const TABS = [['regie', 'Régie'], ['habillage', 'Habillage'], ['medias', 'Médias'], ['sorties', 'Sorties'], ['pilotage', 'Pilotage']];
 // Sections de l'onglet Habillage selon les calques du type de projet (kits.js)
 const sections = computed(() => sectionsFor(currentProject.layers));
-// Cartes de la Régie et de l'Habillage : seulement pour les calques du type de projet (anciens projets : toutes)
+// Cartes de la Régie et de l'Habillage : seulement pour les éléments du projet (page Paramètres)
 const has = (key) => hasLayer(currentProject.layers, key);
 const hasChallenges = computed(() => has('challenge') || has('announce'));
 const SCREENS = [['intro', 'Intro'], ['pause', 'Pause'], ['end', 'Fin de stream']];
@@ -67,10 +70,12 @@ onMounted(() => nextTick(scrollCurrentIntoView));
 
     <section :id="`panel-${route.tab}`" :key="currentProject.id" role="tabpanel" :aria-labelledby="`tab-${route.tab}`">
       <div v-if="route.tab === 'regie'" class="regie">
+        <HealthStrip />
         <DirectConsole />
         <div class="regie-side">
           <LowerThirdsCard v-if="has('lower')" :edit="false" />
           <AudienceCard v-if="has('audience')" :edit="false" />
+          <ChatCard v-if="has('chat')" />
           <QuizCard v-if="has('quiz')" :edit="false" />
           <TeamsCard v-if="has('scoreboard')" :edit="false" />
           <ChallengesCard v-if="hasChallenges" :edit="false" />
@@ -104,12 +109,13 @@ onMounted(() => nextTick(scrollCurrentIntoView));
             <ScreenCard v-for="[kind, label] in SCREENS" :key="kind" :kind="kind" :label="label" />
           </template>
           <PositionsCard v-else-if="section === 'positions'" />
+          <SettingsCard v-else-if="section === 'parametres'" />
           <ThemeCard v-else />
         </div>
       </div>
 
       <MediaTab v-else-if="route.tab === 'medias'" />
-      <AddressesCard v-else />
+      <AddressesCard v-else :part="route.tab" />
     </section>
   </template>
 </template>

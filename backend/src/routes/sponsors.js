@@ -19,7 +19,8 @@ export async function sponsorRoutes(app) {
   app.post('/api/projects/:pid/sponsors', project, async (req) => {
     const pid = req.project.id;
     const { mediaId, fields, originalName } = await saveImageFromRequest(req, pid);
-    const name = (fields.name || originalName || 'Partenaire').replace(/\.[a-z0-9]+$/i, '').slice(0, 80);
+    const base = (fields.name?.trim() || originalName || '').replace(/\.[a-z0-9]+$/i, '');
+    const name = base.trim().slice(0, 80) || 'Partenaire';
     const { pos } = db.prepare('SELECT COALESCE(MAX(position), -1) + 1 AS pos FROM sponsors WHERE event_id = ?').get(pid);
     db.prepare('INSERT INTO sponsors (event_id, name, media_id, position) VALUES (?, ?, ?, ?)')
       .run(pid, name, mediaId, pos);

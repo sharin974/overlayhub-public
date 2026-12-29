@@ -65,7 +65,7 @@ export function svgIsUnsafe(text) {
   return /javascript:/i.test(decoded.replace(/[\t\n\r]/g, ''));
 }
 
-function readHead(file, bytes = 64 * 1024) {
+export function readHead(file, bytes = 64 * 1024) {
   const fd = fs.openSync(file, 'r');
   try {
     const buf = Buffer.alloc(bytes);
@@ -144,13 +144,20 @@ export async function saveImageFromRequest(req, eventId, { video = false } = {})
 
 // ---------- Polices de la DA ----------
 
-const MAX_FONT_BYTES = 5 * MB;
+export const MAX_FONT_BYTES = 5 * MB;
 const FONT_TYPES = [
   { signature: 'wOF2', ext: '.woff2', mime: 'font/woff2' },
   { signature: '\x00\x01\x00\x00', ext: '.ttf', mime: 'font/ttf' },
   { signature: 'true', ext: '.ttf', mime: 'font/ttf' },
   { signature: 'OTTO', ext: '.otf', mime: 'font/otf' },
 ];
+
+// Police d'après ses 4 premiers octets ; null si inconnue
+export function sniffFont(buf) {
+  const signature = buf.toString('latin1', 0, 4);
+  const type = FONT_TYPES.find((t) => t.signature === signature);
+  return type ? { kind: 'font', ext: type.ext, mime: type.mime } : null;
+}
 
 // Lit la police d'une requête multipart et l'enregistre ; renvoie { mediaId, url }
 export async function saveFontFromRequest(req, eventId) {
@@ -160,13 +167,12 @@ export async function saveFontFromRequest(req, eventId) {
 
   const received = await receiveToTemp(file, eventId, MAX_FONT_BYTES, tooBig);
   const { tmp } = received;
-  const signature = readHead(tmp, 4).toString('latin1');
-  const type = FONT_TYPES.find((t) => t.signature === signature);
+  const type = sniffFont(readHead(tmp, 4));
   if (!type) {
     fs.rmSync(tmp, { force: true });
     throw new HttpError(415, 'Format de police accepté : WOFF2, TTF, OTF');
   }
-  return storeMedia(eventId, received, { kind: 'font', ext: type.ext, mime: type.mime }, file.filename);
+  return storeMedia(eventId, received, type, file.filename);
 }
 
 // Supprime le fichier d'une police s'il n'est plus cité dans les réglages d'aucun projet

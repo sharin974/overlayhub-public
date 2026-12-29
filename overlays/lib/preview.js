@@ -6,7 +6,7 @@ const TYPES = ['jeux-irl', 'talkshow', 'libre'];
 const SCENES = ['live', 'announce', 'ranking'];
 // Éléments qu'on peut mettre en avant (focus) : ceux dont la position se règle (POSITION_KEYS de l'api)
 export const FOCUS_KEYS = [
-  'logo', 'clock', 'scoreboard', 'lower', 'sponsors', 'cta', 'quiz', 'challenge', 'timer', 'topic', 'audience', 'screen',
+  'logo', 'clock', 'scoreboard', 'lower', 'sponsors', 'cta', 'quiz', 'challenge', 'timer', 'topic', 'audience', 'chat', 'screen',
 ];
 
 export function previewParams(search) {
@@ -40,6 +40,7 @@ const ASSET_CONFIG = {
   ranking: { title: 'Classement' },
   topic: { label: 'Sujet', text: '' },
   audience: { label: 'Question du public', current: null },
+  chat: { label: 'Message du chat', current: null },
 };
 
 const SCREEN_BASE = {
@@ -116,6 +117,7 @@ export function demoState({ style, type = 'jeux-irl', scene = 'live', focus = nu
     teams,
     challenges,
     audience,
+    chat: [],
   };
   if (focus) applyFocus(state, focus);
   return state;
@@ -131,6 +133,7 @@ const SAMPLE_TEAMS = [
 ];
 const SAMPLE_CHALLENGES = [{ id: 1, number: 1, name: 'Réflexe', points: 3 }];
 const SAMPLE_AUDIENCE = [{ id: 1, author: 'Nadia', text: 'Où trouver les producteurs près de chez soi ?' }];
+const SAMPLE_CHAT = [{ id: 1, platform: 'youtube', author: 'Marie', text: 'Bravo à toute l’équipe !' }];
 // Quiz en mode carré : les quatre réponses, sans la bonne (comme le serveur avant la révélation)
 const SAMPLE_QUIZ = {
   visible: true, mode: 'carre', reveal: false,
@@ -148,7 +151,7 @@ const SAMPLE_CTA = {
 };
 
 // Force l'élément visible (avec un contenu d'exemple s'il manque) ; renvoie les parties de l'état changées :
-// 'asset:<clé>', 'quiz', 'teams', 'challenges', 'audience', 'lowerthird'
+// 'asset:<clé>', 'quiz', 'teams', 'challenges', 'audience', 'chat', 'lowerthird'
 export function applyFocus(state, focus) {
   const changed = [];
   const show = (key, config = {}) => {
@@ -189,6 +192,15 @@ export function applyFocus(state, focus) {
       if (!state.audience.length) { state.audience = structuredClone(SAMPLE_AUDIENCE); changed.push('audience'); }
       show('audience', { current: state.assets.audience.config.current ?? state.audience[0].id });
       break;
+    case 'chat':
+      if (!state.chat.length) { state.chat = structuredClone(SAMPLE_CHAT); changed.push('chat'); }
+      show('chat', { current: state.assets.chat.config.current ?? state.chat[0].id });
+      // Même place que la question du public : l'une masque l'autre, comme sur le serveur
+      if (state.assets.audience.visible) {
+        state.assets.audience = { ...state.assets.audience, visible: false };
+        changed.push('asset:audience');
+      }
+      break;
     default: // 'screen' : la page intro montre déjà le bloc de texte
   }
   return changed;
@@ -212,6 +224,7 @@ export function clearFocus(state, base, focus) {
   if (focus === 'scoreboard') restoreList('teams');
   if (focus === 'challenge') restoreList('challenges');
   if (focus === 'audience') restoreList('audience');
+  if (focus === 'chat') { restoreList('chat'); restore('audience'); }
   return changed;
 }
 
@@ -221,6 +234,7 @@ function emitChanges(handlers, state, changed) {
   if (has('teams')) handlers['teams:update']?.(state.teams);
   if (has('challenges')) handlers['challenges:update']?.(state.challenges);
   if (has('audience')) handlers['audience:update']?.(state.audience);
+  if (has('chat')) handlers['chat:update']?.(state.chat);
   for (const c of changed) if (c.startsWith('asset:')) handlers['asset:update']?.(state.assets[c.slice(6)]);
   if (has('quiz')) handlers['quiz:update']?.({ live: state.quiz });
   if (has('lowerthird')) handlers['lowerthird:show']?.(state.lowerthird);

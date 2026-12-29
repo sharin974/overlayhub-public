@@ -14,6 +14,8 @@ shopt -s inherit_errexit 2> /dev/null || true
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/lib-env.sh
 source scripts/lib-env.sh
+# shellcheck source=scripts/lib-backup.sh
+source scripts/lib-backup.sh
 
 GARDER=10                                  # nombre de sauvegardes conservées dans backups/
 FICHIER_VERSION=backups/version-en-service.txt  # écrit après chaque mise à jour réussie
@@ -102,73 +104,16 @@ ajouts=()
 for cle in ${AJOUTS[@]+"${AJOUTS[@]}"}; do ajouts+=("$cle"); done
 
 # ---------- 3. Sauvegarde ----------
-# Conteneur api visé par ses étiquettes Compose (indépendant du fichier Compose de l'une ou l'autre version)
-conteneur_api() {
-  local id
-  id="$(docker ps -q --filter "label=com.docker.compose.project.working_dir=${PWD}" \
-    --filter label=com.docker.compose.service=api)" || return 1
-  if [[ -z "$id" ]]; then
-    id="$(docker ps -q --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:-overlayhub}" \
-      --filter label=com.docker.compose.service=api)" || return 1
-  fi
-  printf '%s' "${id%%$'\n'*}"
-}
-
-api_id="$(conteneur_api)"
-DATA="$(chemin_absolu "${DATA_DIR:-./data}")"
-if [[ -n "$api_id" ]]; then
-  # Dossier réellement monté sur /data dans le conteneur en service
-  monte="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' "$api_id")"
-  [[ -n "$monte" ]] && DATA="$monte"
-fi
-
 stamp="$(date +%F-%H%M%S)"
 dest="backups/${stamp}"
 mkdir -p "$dest"
 echo "$precedent" > "${dest}/version-precedente.txt"
-api_arretee=0
-
-# Copie d'un fichier du dossier de données (droits root possibles : repli par un conteneur jetable)
-copier_donnee() {
-  [[ -f "${DATA}/$1" ]] || return 0
-  cp "${DATA}/$1" "${dest}/$1" 2> /dev/null || docker_sh "$DATA" "cat '/d/$1'" > "${dest}/$1"
-}
-
-js_copie="const D=require('better-sqlite3');new D('/data/db.sqlite',{readonly:true,fileMustExist:true})"
-js_copie+=".backup('/data/.sauvegarde.sqlite').then(()=>process.exit(0),()=>process.exit(1))"
-if [[ -n "$api_id" ]] && docker exec "$api_id" node -e "$js_copie" 2> /dev/null; then
-  # Copie cohérente faite par l'api en service (better-sqlite3 .backup), récupérée par docker cp
-  docker cp "${api_id}:/data/.sauvegarde.sqlite" "${dest}/db.sqlite"
-  docker exec "$api_id" rm -f /data/.sauvegarde.sqlite || true
-  echo "Base : copie cohérente faite par l'api en service."
-else
-  if [[ -n "$api_id" ]]; then
-    echo "Base : l'api en service ne peut pas faire la copie ; arrêt de l'api le temps de la copie…"
-    docker stop -t 20 "$api_id" > /dev/null
-    api_arretee=1
-    echo "Base : api arrêtée ($(docker inspect -f '{{.State.Status}}' "$api_id")), copie directe des fichiers."
-  else
-    echo "Base : aucune api en service, copie directe des fichiers."
-  fi
-  copier_donnee db.sqlite
-  copier_donnee db.sqlite-wal
-  copier_donnee db.sqlite-shm
-fi
-[[ -f "${dest}/db.sqlite" ]] || echo "Base : pas encore de base dans ${DATA} (rien à sauvegarder)."
-
-if [[ -d "${DATA}/media" ]]; then
-  # Liens physiques : instantané sans place disque (les médias ne sont jamais modifiés, seulement ajoutés
-  # ou supprimés) ; archive si impossible (autre disque, fichiers appartenant à root)
-  if ! cp -al "${DATA}/media" "${dest}/media" 2> /dev/null; then
-    rm -rf "backups/${stamp}/media"  # copie partielle (= ${dest}/media)
-    tar -czf "${dest}/media.tar.gz" -C "$DATA" media 2> /dev/null ||
-      docker_sh "$DATA" 'tar -czf - -C /d media' > "${dest}/media.tar.gz"
-  fi
-fi
+# Base et médias (lib-backup.sh) ; 1 : api arrêtée le temps de la copie si elle ne peut pas la faire
+sauvegarder "$dest" 1
 echo "Sauvegarde : ${dest}"
-# Noms de dossiers maîtrisés (dates) : ls suffit
-# shellcheck disable=SC2012
-ls -1dt backups/*/ 2> /dev/null | tail -n +$((GARDER + 1)) |
+# Noms de dossiers maîtrisés (dates) : ls suffit. backups/auto/ (backup.sh) a sa propre rotation
+# shellcheck disable=SC2010,SC2012
+ls -1dt backups/*/ 2> /dev/null | grep -v '^backups/auto/$' | tail -n +$((GARDER + 1)) |
   while IFS= read -r ancienne; do rm -rf "$ancienne"; done || true
 
 # ---------- 4. Passage à la version demandée ----------
@@ -259,10 +204,10 @@ a_refaire() {
   if vient_d_etre_ajoute ADMIN_USER || vient_d_etre_ajoute TRUST_PROXY; then
     n=$((n + 1))
     echo "${n}. vMix : les anciennes adresses /o/<page> n'affichent plus rien. Repointer chaque input sur"
-    echo "   /o/<clé>/<page>, à copier depuis le panel (projet ouvert, onglet Adresses)."
+    echo "   /o/<clé>/<page>, à copier depuis le panel (projet ouvert, onglet Sorties)."
     n=$((n + 1))
     echo "${n}. Companion : les anciens boutons ne marchent plus. Remplacer chaque adresse par /api/control/<clé>/…"
-    echo "   en « Generic HTTP » POST (clé de contrôle du projet, onglet Adresses)."
+    echo "   en « Generic HTTP » POST (clé de contrôle du projet, onglet Pilotage)."
     n=$((n + 1))
     echo "${n}. Panel : connexion par identifiant « ${ADMIN_USER:-admin} » (ADMIN_USER) avec le mot de passe ADMIN_PASSWORD :"
     echo "   grep ADMIN_PASSWORD .env"

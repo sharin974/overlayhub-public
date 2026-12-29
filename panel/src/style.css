@@ -92,6 +92,7 @@ button.avatar { width: 44px; padding: 0; border-radius: 50%; font-weight: 700; f
 .link.on { color: var(--ok); }
 /* Main : laisse la place à l'en-tête collant quand le focus clavier fait défiler la page */
 html { scroll-padding-top: 160px; }
+html:has(.lost-banner) { scroll-padding-top: 260px; } /* la barre collante est plus haute */
 .offline-banner {
   display: flex; align-items: center; gap: 10px;
   padding: 10px max(24px, calc((100% - 1100px) / 2 + 24px));
@@ -316,6 +317,13 @@ a.new-tile { display: flex; align-items: center; justify-content: center; gap: 8
 .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .dialog-head h2 { overflow-wrap: anywhere; min-width: 0; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+/* Paramètres : une case par élément, en colonnes ; chat : mots très longs coupés */
+.settings-layers { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 16px; margin: 0; padding: 0; border: 0; }
+.settings-layers label { display: flex; align-items: center; gap: 8px; }
+.chat-list .text { min-width: 0; overflow-wrap: anywhere; }
+.chat-waiting.none { visibility: hidden; }
+/* Extrait du prochain message : hauteur fixe, sinon la liste en dessous bouge à chaque message reçu */
+.console-detail.steady { height: 3em; line-height: 1.5; overflow: hidden; }
 .parts { display: grid; gap: 4px; margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; }
 .parts legend { font-size: 13px; color: var(--muted); padding: 0 4px; }
 .parts label { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 14px; }
@@ -357,6 +365,39 @@ input[type="range"] { min-height: 24px; }
 .project-title { width: fit-content; max-width: 100%; overflow-wrap: anywhere; margin-bottom: 16px; }
 .regie { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .regie-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+
+/* Voyants d'état, en tête de la Régie : discrets quand tout va bien */
+.health-strip { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.health-chip {
+  display: flex; align-items: center; gap: 6px; min-height: 32px; max-width: 100%; padding: 4px 10px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 13px; overflow-wrap: anywhere;
+}
+.health-chip .icon-svg { width: 16px; height: 16px; }
+.health-chip.ok .icon-svg { color: var(--ok); }
+.health-chip.idle { color: var(--muted); }
+.health-chip.warn { color: var(--warn); border-color: var(--warn); font-weight: 600; }
+.health-chip.down { background: var(--warn); color: var(--surface); border-color: var(--warn); font-weight: 600; }
+
+/* Administration › État du serveur : une tuile par sonde, puis les projets */
+.server-health { display: grid; gap: 16px; }
+.server-health p { margin: 0; }
+.health-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 12px; }
+.health-tile { display: grid; gap: 8px; align-content: start; justify-items: start; overflow-wrap: anywhere; }
+/* « En panne » en rouge ici seulement : dans la Régie, --live reste réservé à « À l’antenne » */
+.server-health .health-chip.down { background: var(--live); color: var(--on-live); border-color: var(--live); }
+.health-value { font-size: 18px; font-weight: 600; }
+.health-tile .muted { font-size: 13px; }
+
+/* Bandeau « sortie déconnectée » : dans la barre collante, qui ne doit pas manger tout l'écran */
+.lost-banner { background: var(--warn); color: var(--surface); font-weight: 600; max-height: 40vh; overflow-y: auto; }
+.lost-banner ul { list-style: none; max-width: 1100px; margin: 0 auto; padding: 4px 24px; }
+.lost-banner li { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.lost-banner .grow { overflow-wrap: anywhere; }
+/* « .error » est en var(--warn), la couleur du fond : reprise en clair */
+.lost-banner .error { max-width: 1100px; margin: 0 auto; padding: 0 24px 8px; color: var(--surface); }
+.lost-banner button.ghost { color: var(--surface); border-color: var(--surface); }
+.lost-banner button.ghost:hover:not(:disabled) { background: transparent; border-color: var(--surface); text-decoration: underline; }
+.lost-banner :focus-visible { outline-color: var(--surface); }
 
 /* Console du direct : une tuile par calque */
 .console-keys { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 14px; color: var(--muted); }
@@ -471,7 +512,7 @@ button[aria-disabled="true"] { opacity: .45; cursor: progress; }
 }
 @media (max-width: 800px) {
   main { padding: 16px; }
-  .topbar-row, .messages, .tabs, .offline-banner { padding-left: 16px; padding-right: 16px; }
+  .topbar-row, .messages, .tabs, .offline-banner, .lost-banner ul { padding-left: 16px; padding-right: 16px; }
 }
 /* Téléphone : les lignes d'édition passent à la ligne au lieu d'élargir la page */
 @media (max-width: 600px) {
@@ -520,9 +561,30 @@ button[aria-disabled="true"] { opacity: .45; cursor: progress; }
 .pilot h1 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pilot-status { display: flex; align-items: center; gap: 12px; flex-basis: 100%; margin: 0; }
 .pilot .messages { padding: 0 12px; }
+.pilot .lost-banner ul { max-width: 640px; padding-left: 12px; padding-right: 12px; }
 .pilot main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
 .pilot main > .alert { margin: 0; }
 .pilot-message { margin: 24px 0; text-align: center; }
 .pilot button, .pilot input[type="number"] { min-height: 48px; }
 .pilot button.icon { min-width: 48px; }
 .pilot-forget { justify-self: center; margin-top: 12px; }
+
+/* ---------- Export, import et archives ---------- */
+button.new-tile { font: inherit; font-weight: 700; }
+.report:focus { outline: none; }
+.report:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.report p { margin: 0; overflow-wrap: anywhere; }
+.report a { display: inline-flex; align-items: center; min-height: 44px; }
+.report-head { display: flex; align-items: center; gap: 8px; }
+/* Avertissement : icône et texte, pas la couleur seule */
+.report-warn { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--warn); font-weight: 600; overflow-wrap: anywhere; }
+.archives li { flex-wrap: wrap; }
+.archives .grow { display: grid; flex: 1 1 220px; overflow-wrap: anywhere; }
+.archives .expiry { font-size: 13px; font-weight: 600; }
+.archives .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.archives button.danger { margin-left: 0; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.check input { width: 20px; height: 20px; flex: none; }
+.working { display: grid; gap: 6px; font-size: 14px; }
+.working progress { width: 100%; accent-color: var(--accent); }
+.dialog input[type="file"] { font: inherit; min-height: 44px; max-width: 100%; color: var(--text); }

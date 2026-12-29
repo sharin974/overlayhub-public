@@ -1,26 +1,30 @@
 <script setup>
-// Administration du serveur (administrateur seulement, voir App.vue) : comptes, organisations,
-// projets (sans accès à leur contenu) et flux du serveur
+// Administration du serveur (administrateur seulement, voir App.vue) : état, comptes, organisations,
+// projets et archives (sans accès à leur contenu), flux du serveur
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import {
   session, ui, run, busy, listUsers, createUser, updateUser, listOrgs, createOrg, listAllProjects, adminDeleteProject,
+  listArchives, deleteArchive,
 } from '../api.js';
 import { route, routeHash } from '../router.js';
 import { adminSections } from '../edition.js';
 import { formatSize } from '../format.js';
 import { scrollCurrentIntoView } from '../scrollCurrent.js';
 import Icon from '../components/Icon.vue';
+import { removeArchiveText } from '../archives.js';
+import ArchiveList from '../components/ArchiveList.vue';
 import StreamsCard from '../components/StreamsCard.vue';
+import ServerHealth from '../components/ServerHealth.vue';
 
-const LABELS = { comptes: 'Comptes', orgs: 'Organisations', projets: 'Projets', serveur: 'Serveur' };
+const LABELS = { etat: 'État du serveur', comptes: 'Comptes', orgs: 'Organisations', projets: 'Projets', serveur: 'Serveur' };
 const sections = computed(() => adminSections(session.user).map((s) => [s, LABELS[s]]));
 const section = computed(() => route.section);
 const href = (s) => routeHash({ name: 'admin', section: s });
 
 // Listes : null tant que pas lues
-const lists = reactive({ users: null, orgs: null, projects: null });
-const READ = { users: listUsers, orgs: listOrgs, projects: listAllProjects };
-const NEEDS = { comptes: ['users'], orgs: ['orgs', 'users'], projets: ['projects'], serveur: [] };
+const lists = reactive({ users: null, orgs: null, projects: null, archives: null });
+const READ = { users: listUsers, orgs: listOrgs, projects: listAllProjects, archives: listArchives };
+const NEEDS = { etat: [], comptes: ['users'], orgs: ['orgs', 'users'], projets: ['projects', 'archives'], serveur: [] };
 const fetchList = async (key) => { lists[key] = await READ[key](); };
 const load = () => {
   const keys = NEEDS[section.value] || [];
@@ -132,6 +136,11 @@ async function removeProject(p) {
   // La ligne disparaît avec son bouton : focus sur le titre du tableau
   if (await act(`admin:project:${p.id}`, 'projects', () => adminDeleteProject(p.id))) projectsTitle.value?.focus();
 }
+async function removeArchive(a) {
+  if (busy(`archives:del:${a.id}`)) return;
+  if (!confirm(removeArchiveText(a.name))) return;
+  if (await act(`archives:del:${a.id}`, 'archives', () => deleteArchive(a.id))) projectsTitle.value?.focus();
+}
 </script>
 
 <template>
@@ -145,6 +154,8 @@ async function removeProject(p) {
 
     <p v-if="missing && busy('admin:load')" class="muted" role="status">Chargement…</p>
     <p v-else-if="missing" class="muted">Liste non chargée. <button type="button" class="ghost small" @click="load">Réessayer</button></p>
+
+    <ServerHealth v-else-if="section === 'etat'" />
 
     <template v-else-if="section === 'comptes'">
       <article class="card">
@@ -230,7 +241,8 @@ async function removeProject(p) {
       </form>
     </template>
 
-    <article v-else-if="section === 'projets'" class="card">
+    <template v-else-if="section === 'projets'">
+    <article class="card">
       <h2 ref="projectsTitle" tabindex="-1">Tous les projets</h2>
       <p v-if="!lists.projects.length" class="muted">Aucun projet sur le serveur.</p>
       <div v-else class="table-scroll">
@@ -261,6 +273,10 @@ async function removeProject(p) {
         </table>
       </div>
     </article>
+
+    <!-- Toutes les archives : suppression seulement (ni téléchargement ni restauration ici) -->
+    <ArchiveList v-if="lists.archives.length" :archives="lists.archives" :user="session.user" delete-only @remove="removeArchive" />
+    </template>
 
     <div v-else class="cards">
       <StreamsCard />

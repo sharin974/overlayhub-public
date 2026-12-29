@@ -6,7 +6,7 @@ export const isSolo = (user) => user?.edition === 'solo';
 export const canCreateProject = (user, projects) => !isSolo(user) || projects.length === 0;
 
 // Sections de l'administration (solo : ni comptes, ni organisations, ni liste des projets)
-export const adminSections = (user) => (isSolo(user) ? ['serveur'] : ['comptes', 'orgs', 'projets', 'serveur']);
+export const adminSections = (user) => (isSolo(user) ? ['etat', 'serveur'] : ['etat', 'comptes', 'orgs', 'projets', 'serveur']);
 
 // Textes qui parlent du nombre de projets : en solo, ne pas en promettre un par émission
 export const emptyHomeText = (user) => (isSolo(user)

@@ -89,7 +89,7 @@ function remove(q) {
             <strong>{{ who(q) }}</strong>
             <span>{{ q.text }}</span>
           </span>
-          <span class="tag" title="Companion : /api/control/&lt;clé&gt;/audience/&lt;n°&gt;/show (onglet Adresses)">n° {{ q.id }}</span>
+          <span class="tag" title="Companion : /api/control/&lt;clé&gt;/audience/&lt;n°&gt;/show (onglet Pilotage)">n° {{ q.id }}</span>
           <template v-if="props.edit">
             <button class="ghost icon" :disabled="i === 0 || busy('audience:order')" :aria-label="`Monter la question ${i + 1}`" title="Monter" @click="move(i, -1)"><Icon name="up" /></button>
             <button class="ghost icon" :disabled="i === live.audience.length - 1 || busy('audience:order')" :aria-label="`Descendre la question ${i + 1}`" title="Descendre" @click="move(i, 1)"><Icon name="down" /></button>
