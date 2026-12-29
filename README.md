@@ -9,10 +9,9 @@ Docker et fonctionne sans Internet pendant l'émission.
 
 ## Installation
 
-Le **[livret d'installation](docs/guide/index.html)** détaille chaque étape avec des captures, sans connaissances
-en informatique. GitHub n'affiche que le code de cette page : téléchargez le dépôt (bouton « Code », « Download
-ZIP »), décompressez-le et ouvrez `docs/guide/index.html` dans votre navigateur. Une fois OverlayHub installé, le
-livret est aussi à l'adresse `http://<serveur>/guide/`.
+Le **[livret d'installation](https://sharin974.github.io/overlayhub-public/guide/)** détaille chaque étape avec
+des captures, sans connaissances en informatique. Il est aussi dans le dépôt (`docs/guide/index.html`) et, une fois
+OverlayHub installé, à l'adresse `http://<serveur>/guide/`.
 
 Version courte ci-dessous. Il faut un ordinateur toujours sur le même réseau que vMix, avec 8 Go de mémoire conseillés (4 Go au minimum sous Debian) et
 20 Go d'espace libre. Comptez 5 à 15 minutes pour la première installation.
