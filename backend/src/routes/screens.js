@@ -13,6 +13,14 @@ function publish(projectId) {
   return screens;
 }
 
+// Vidéo du projet : seuls les écrans y font référence (jamais une adresse dans un réglage), donc
+// deleteMediaIfUnused suffit à savoir si elle sert
+function videoMedia(eventId, id) {
+  const m = db.prepare("SELECT id FROM media WHERE id = ? AND event_id = ? AND kind = 'video'").get(id, eventId);
+  if (!m) throw new HttpError(404, 'Média introuvable');
+  return m.id;
+}
+
 function screenRow(eventId, kind) {
   if (!SCREEN_KINDS.includes(kind)) throw new HttpError(404, 'Écran inconnu');
   return db.prepare('SELECT id, config, media_id FROM screens WHERE event_id = ? AND kind = ?').get(eventId, kind);
@@ -37,6 +45,13 @@ function setCountdown(projectId, kind, { minutes, at, clear }) {
   }
   db.prepare('UPDATE screens SET countdown_to = ? WHERE id = ?').run(to, row.id);
   return publish(projectId)[kind];
+}
+
+// Fonds de plusieurs écrans d'un coup ({ intro: mediaId… }) ; les anciens médias sont gardés
+export function setBackgrounds(projectId, media) {
+  const upd = db.prepare('UPDATE screens SET media_id = ? WHERE id = ?');
+  db.transaction(() => Object.entries(media).forEach(([kind, id]) => upd.run(id, screenRow(projectId, kind).id)))();
+  publish(projectId);
 }
 
 export async function screenRoutes(app) {
@@ -64,6 +79,22 @@ export async function screenRoutes(app) {
     db.prepare('UPDATE screens SET media_id = ? WHERE id = ?').run(mediaId, row.id);
     deleteMediaIfUnused(row.media_id);
     return publish(pid)[req.params.kind];
+  });
+
+  // Fond pris dans les fichiers du projet (WebM converti)
+  app.put('/api/projects/:pid/screens/:kind/media/:mediaId', project, async (req) => {
+    const pid = req.project.id;
+    const row = screenRow(pid, req.params.kind);
+    db.prepare('UPDATE screens SET media_id = ? WHERE id = ?').run(videoMedia(pid, req.params.mediaId), row.id);
+    deleteMediaIfUnused(row.media_id);
+    return publish(pid)[req.params.kind];
+  });
+
+  app.delete('/api/projects/:pid/media/:mediaId', project, async (req) => {
+    const id = videoMedia(req.project.id, req.params.mediaId);
+    deleteMediaIfUnused(id);
+    if (db.prepare('SELECT 1 FROM media WHERE id = ?').get(id)) throw new HttpError(409, 'Média utilisé');
+    return { ok: true };
   });
 
   // Même fond sur les 3 écrans (le fichier est partagé, pas copié)

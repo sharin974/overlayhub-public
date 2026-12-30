@@ -11,6 +11,9 @@ AJOUTS=()
 # (tr retire aussi les retours à la ligne que base64 insère ou non selon le système)
 gen() { head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | cut -c1-24; }
 
+# AI_SECRET : 32 octets en hexadécimal (chiffrement des clés API)
+gen_hex() { head -c 32 /dev/urandom | od -An -v -tx1 | tr -dc '0-9a-f'; }
+
 est_secret() {
   local k
   for k in "${SECRETS[@]}"; do [[ "$k" == "$1" ]] && return 0; done
@@ -72,6 +75,10 @@ completer_env() {
     AJOUTS+=("$key")
     echo "Ajouté à .env : ${key}"
   done < "$exemple"
+  # Hors SECRETS (facultatif, format différent) : généré tant qu'il est vide
+  if grep -q '^AI_SECRET=' .env && [[ -z "$(valeur_env AI_SECRET)" ]]; then
+    modifier_env "s/^AI_SECRET=.*/AI_SECRET=$(gen_hex)/"
+  fi
   chmod 600 .env
 }
 

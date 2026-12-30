@@ -42,6 +42,8 @@
       <li><a href="#telephone">Piloter depuis un téléphone</a></li>
       <li><a href="#chat">Message du chat</a></li>
       <li><a href="#archives">Exporter, importer, archiver</a></li>
+      <li><a href="#beta-ia">Beta : thème et fonds par IA</a></li>
+      <li><a href="#convertir">Convertir une vidéo</a></li>
     </ul>
     <p class="groupe">Entretenir</p>
     <ul>
@@ -894,6 +896,119 @@ docker compose up -d</code></pre>
         trop lourd » : augmentez alors <code>MAX_VIDEO_MB</code>. La restauration depuis « Archives » n'a pas ces limites.</p>
     </section>
 
+    <section id="beta-ia" aria-labelledby="beta-ia-titre">
+      <span class="etiquette">Pour tous</span>
+      <h2 id="beta-ia-titre">Beta : thème et fonds par IA</h2>
+      <p>OverlayHub prépare un texte à coller dans l'IA de votre choix (ChatGPT, Claude, Gemini…), puis lit sa réponse pour
+        proposer des couleurs et des polices. Pour le thème, aucune clé n'est demandée et le serveur n'a pas besoin
+        d'Internet : c'est vous qui faites l'aller-retour, depuis un appareil connecté. La génération des fonds avec Magnific
+        (<a href="#beta-ia-magnific">plus bas</a>), facultative, demande une clé et Internet sur le serveur.</p>
+      <span class="etiquette">Entretien</span>
+      <h3 id="beta-ia-activer">Activer (administrateur du serveur)</h3>
+      <p>La fonction est désactivée par défaut. Ajoutez la ligne <code>AI_BETA=true</code> dans <code>.env</code>, appliquez,
+        puis rechargez la page du panel : un onglet <strong>Beta</strong> apparaît dans les projets.</p>
+<pre><code>cd ~/overlayhub
+nano .env
+docker compose up -d</code></pre>
+      <p>Les clés Magnific des membres sont enregistrées chiffrées avec <code>AI_SECRET</code>, une valeur du fichier
+        <code>.env</code> générée par <code>install.sh</code> et <code>update.sh</code>. Après la mise à jour depuis une version
+        plus ancienne, lancez <code>./scripts/update.sh main</code> (ou la version en service) <strong>deux fois</strong> : la première
+        fois, la valeur peut rester vide. Gardez une copie de <code>.env</code> : si <code>AI_SECRET</code> est perdu ou
+        changé, chaque membre doit ressaisir sa clé.</p>
+      <p>Deux réglages facultatifs dans <code>.env</code>, puis <code>docker compose up -d</code> :
+        <code>MAGNIFIC_VIDEO_MODEL</code> (modèle vidéo, <code>kling-o1-std</code>) et <code>MAGNIFIC_VIDEO_SECONDS</code>
+        (durée de la vidéo, <code>5</code> ou <code>10</code> secondes).</p>
+      <span class="etiquette">Pour tous</span>
+      <h3 id="beta-ia-utiliser">Utiliser</h3>
+      <ol class="etapes">
+        <li>
+          <p>Onglet <strong>Beta</strong> : décrivez l'événement (pitch) et l'ambiance, puis <strong>Fabriquer le prompt</strong>
+            et <strong>Copier</strong>.</p>
+        </li>
+        <li>
+          <p>Collez-le dans votre IA. Si le pitch est un PDF (dossier du client), <strong>joignez-le vous-même dans votre
+            IA</strong> : OverlayHub ne le lit pas.</p>
+        </li>
+        <li>
+          <p>Recopiez toute la réponse dans <strong>Coller la réponse</strong>, puis <strong>Voir l'aperçu</strong>.</p>
+          <p class="voir">les pastilles de couleur, les polices, les avertissements éventuels et les descriptions de fonds.</p>
+        </li>
+        <li>
+          <p><strong>Rien n'est appliqué avant « Appliquer le thème ».</strong> Ce bouton change les couleurs et les polices
+            sur toutes les sorties vMix, en direct ; « Annuler », en haut de page, revient en arrière.</p>
+        </li>
+      </ol>
+      <p>Sans Magnific, les descriptions de fonds ne changent rien dans OverlayHub : copiez-les pour un générateur d'images ou
+        un graphiste, puis envoyez les fichiers obtenus dans l'onglet Médias.</p>
+      <p>Le texte saisi et la réponse collée sont gardés quand vous changez d'onglet, mais pas après un rechargement de la
+        page.</p>
+
+      <span class="etiquette">Pour tous</span>
+      <h3 id="beta-ia-magnific">Générer les fonds avec Magnific</h3>
+      <p><strong>Jamais essayé avec la vraie API de Magnific</strong> (tests sur un Magnific simulé) : au premier essai réel,
+        des réglages du logiciel pourront être à corriger. Essayez bien avant l'événement.</p>
+      <p><strong>Générez hors direct</strong> : la conversion de la vidéo occupe longtemps le processeur. Le serveur doit avoir
+        Internet pendant la génération ; les descriptions des fonds sont envoyées à Magnific.</p>
+      <ol class="etapes">
+        <li>
+          <p>Créez une clé API dans l'<strong>espace développeur de Magnific</strong>. Un abonnement Magnific ordinaire n'en
+            fournit pas : l'usage de la clé est facturé en crédits.</p>
+        </li>
+        <li>
+          <p>Collez-la dans <strong>Mon compte › Clé Magnific</strong>, puis <strong>Enregistrer</strong>. Chaque membre a la
+            sienne.</p>
+          <p class="voir">la date d'enregistrement et les 4 derniers caractères ; la clé n'est plus jamais affichée en
+            entier.</p>
+        </li>
+        <li>
+          <p>Onglet <strong>Beta</strong>, sous l'aperçu : relisez les descriptions des trois fonds et le mouvement de la
+            vidéo, puis <strong>Générer les fonds avec Magnific</strong>.</p>
+          <p class="voir">les étapes : trois images (début, pause, fin), puis une vidéo tirée de l'image de début, puis sa
+            conversion en boucle 720p par le <a href="#convertir">convertisseur</a>.</p>
+        </li>
+        <li>
+          <p><strong>Rien n'est appliqué avant « Appliquer ».</strong> Cochez <strong>Thème</strong>,
+            <strong>Fonds</strong> ou les deux : la vidéo devient le fond de début, les deux autres images les fonds de pause
+            et de fin. L'effet est immédiat sur les sorties vMix, sans « Annuler » : les anciens fonds restent dans Médias, à
+            reposer à la main.</p>
+        </li>
+      </ol>
+      <p>Une seule génération à la fois par projet : une génération prête doit être appliquée ou <strong>abandonnée</strong>
+        avant d'en lancer une autre. Seul son auteur peut l'appliquer ; tout membre du projet peut abandonner une génération
+        en conversion, prête ou en échec. Les crédits consommés ne sont pas rendus. Un redémarrage du serveur interrompt la création des
+        images et de la vidéo.</p>
+    </section>
+
+    <!-- ================================================================== -->
+    <section id="convertir" aria-labelledby="convertir-titre">
+      <span class="etiquette">Pour tous</span>
+      <h2 id="convertir-titre">Convertir une vidéo</h2>
+      <p>Les fonds animés des écrans doivent être au format WebM. OverlayHub sait convertir une vidéo MP4, MOV ou MKV.</p>
+      <p><strong>Conversion lourde : à faire hors direct.</strong> Elle occupe le processeur du serveur, parfois longtemps.</p>
+      <p>Fonction jamais essayée avec un vrai FFmpeg : faites un essai bien avant l'événement.</p>
+      <ol>
+        <li>Ouvrez le projet, onglet <strong>Médias</strong>.</li>
+        <li>Sous « Convertir une vidéo (MP4, MOV, MKV) », cliquez sur <strong>Choisir la vidéo</strong>.</li>
+        <li>Gardez le profil <strong>720p</strong> (conseillé). <strong>1080p</strong> est plus net mais plus long ;
+          <strong>Alpha</strong> garde la transparence d'une vidéo qui en a.</li>
+        <li>Au besoin, cochez <strong>Boucle douce</strong> : la fin se fond dans le début. Le son est alors retiré, et la
+          vidéo doit durer au moins 2 secondes.</li>
+        <li>Cliquez sur <strong>Convertir</strong>. La liste montre l'avancement ; <strong>Annuler</strong> arrête la tâche.
+          Les vidéos sont converties une par une.</li>
+        <li>Une fois « Terminé », le WebM apparaît dans « Fichiers du projet ». La vidéo d'origine n'est pas conservée sur le
+          serveur : gardez votre exemplaire.</li>
+        <li>Sur la tâche terminée, à côté de « Utiliser comme fond », cliquez sur <strong>Intro</strong>,
+          <strong>Pause</strong> ou <strong>Fin</strong>. Pour mettre le même fond partout : <strong>Habillage</strong> ›
+          <strong>Écrans</strong>, « Mettre ce fond sur les 3 écrans ».</li>
+        <li><strong>Supprimer</strong> efface le WebM du serveur ; c'est refusé tant qu'il sert de fond. Un WebM remplacé ou
+          retiré d'un écran, et utilisé nulle part ailleurs, est supprimé aussi.</li>
+      </ol>
+      <p>La vidéo envoyée est limitée à 2048 Mo (réglage <code>MAX_VIDEO_SOURCE_MB</code> du fichier <code>.env</code>) et le
+        WebM obtenu à 300 Mo (<code>MAX_VIDEO_MB</code>). Le convertisseur utilise 2 cœurs du processeur
+        (<code>FFMPEG_CPUS</code>) : sur une machine à un seul cœur, mettez <code>FFMPEG_CPUS=1</code>. Après un changement,
+        appliquez avec <code>docker compose up -d</code>.</p>
+    </section>
+
     <!-- ================================================================== -->
     <section id="mise-a-jour" aria-labelledby="mise-a-jour-titre">
       <span class="etiquette">Entretien</span>
@@ -967,9 +1082,9 @@ docker compose up -d</code></pre>
       <h3>Sauvegarde complète, réglages compris</h3>
       <p>Arrêtez OverlayHub le temps de la copie, pour que la base soit enregistrée proprement (pas pendant une émission) :</p>
 <pre><code>cd ~/overlayhub
-docker compose stop api
+docker compose stop
 tar -czf ~/overlayhub-sauvegarde-$(date +%F).tar.gz data .env
-docker compose start api</code></pre>
+docker compose start</code></pre>
       <p class="voir">un fichier <code>overlayhub-sauvegarde-AAAA-MM-JJ.tar.gz</code> dans votre dossier personnel (commande
         <code>ls ~</code>). Sous Debian, si <code>Permission denied</code> s'affiche, relancez la ligne <code>tar</code> en
         la faisant précéder de <code>sudo </code>.</p>

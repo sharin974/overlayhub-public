@@ -2,7 +2,7 @@
 import { test, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { prepareEnv, makeApp, loginToken, bearer, createUser } from './helpers.js';
+import { prepareEnv, makeApp, loginToken, bearer, createUser, createProject } from './helpers.js';
 
 prepareEnv();
 const app = await makeApp();
@@ -25,7 +25,7 @@ const container = (service, state = 'running', status = 'Up 2 hours', extra = {}
   Status: status,
   Labels: { 'com.docker.compose.project': 'overlayhub', 'com.docker.compose.service': service, ...extra },
 });
-const ALL_UP = ['api', 'nginx', 'docker-proxy', 'mediamtx', 'dozzle'].map((s) => container(s));
+const ALL_UP = ['api', 'nginx', 'docker-proxy', 'mediamtx', 'dozzle', 'ffmpeg-worker'].map((s) => container(s));
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
 
 function fakes({ disk = 50, memory = 50, temps = [40000], load = 0.4, containers = ALL_UP, paths = [], fetchFn } = {}) {
@@ -171,10 +171,10 @@ test('conteneurs : api ou nginx arrêté = down, les autres = warn, proxy injoig
 
 test('conteneurs : un service attendu sans aucun conteneur compte comme arrêté', async () => {
   const without = (service) => ALL_UP.filter((c) => c.Labels['com.docker.compose.service'] !== service);
-  for (const [service, level] of [['api', 'down'], ['nginx', 'down'], ['docker-proxy', 'warn'], ['mediamtx', 'warn'], ['dozzle', 'warn']]) {
+  for (const [service, level] of [['api', 'down'], ['nginx', 'down'], ['docker-proxy', 'warn'], ['mediamtx', 'warn'], ['dozzle', 'warn'], ['ffmpeg-worker', 'warn']]) {
     const reading = await read({ containers: without(service) });
     assert.equal(tile(reading, 'containers').level, level, service);
-    assert.equal(tile(reading, 'containers').value, '4 / 5 en marche', service);
+    assert.equal(tile(reading, 'containers').value, '5 / 6 en marche', service);
     assert.equal(tile(reading, 'containers').detail, `${service} : absent`);
     assert.equal(reading.status, level, service);
   }
@@ -217,6 +217,36 @@ test('relevé au démarrage ; un relevé terminé après l’arrêt est ignoré'
   stopHealth();
   await pending;
   assert.deepEqual(currentHealth(), { at: null, status: 'ok', tiles: [] });
+});
+
+test('FFmpeg : aucun worker déclaré, « non installé » ; battement récent ou ancien', async () => {
+  const ffmpeg = async () => tile(await read(), 'ffmpeg');
+  assert.deepEqual([(await ffmpeg()).level, (await ffmpeg()).value], ['absent', 'non installé']);
+  const beat = db.prepare('INSERT OR REPLACE INTO worker_heartbeat (id, at) VALUES (1, ?)');
+  try {
+    beat.run(Date.now() - 20000);
+    assert.deepEqual([(await ffmpeg()).level, (await ffmpeg()).value], ['warn', 'Convertisseur arrêté']);
+    assert.equal((await read()).status, 'warn');
+
+    beat.run(Date.now() - 5000);
+    assert.deepEqual([(await ffmpeg()).level, (await ffmpeg()).detail], ['ok', 'En attente']);
+    const project = await createProject(app, admin);
+    db.prepare("INSERT INTO jobs (event_id, source_file, profile, status, progress) VALUES (?, 'x', '720p', 'running', 42)")
+      .run(project.id);
+    assert.equal((await ffmpeg()).detail, 'Conversion 42 %');
+    db.prepare('DELETE FROM jobs').run();
+  } finally {
+    db.prepare('DELETE FROM worker_heartbeat').run();
+  }
+});
+
+test('FFmpeg : lecture de la base en échec, orange et jamais rouge', async () => {
+  db.exec('ALTER TABLE worker_heartbeat RENAME TO worker_heartbeat_absent');
+  try {
+    assert.equal(tile(await read(), 'ffmpeg').level, 'warn');
+  } finally {
+    db.exec('ALTER TABLE worker_heartbeat_absent RENAME TO worker_heartbeat');
+  }
 });
 
 // ---------- Routes ----------

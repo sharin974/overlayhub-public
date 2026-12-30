@@ -2,14 +2,15 @@
 # Sauvegarde de la base et des médias, commune à update.sh et backup.sh (à sourcer depuis la racine du
 # dépôt, après lib-env.sh et charger_env). Même exigence de portabilité : Bash 3.2 et outils BSD.
 
-# Conteneur api visé par ses étiquettes Compose (indépendant du fichier Compose de l'une ou l'autre version)
-conteneur_api() {
-  local id
+# Conteneur d'un service visé par ses étiquettes Compose (indépendant du fichier Compose de l'une ou l'autre
+# version) ; vide s'il ne tourne pas ou n'existe pas
+conteneur_service() {
+  local service="$1" id
   id="$(docker ps -q --filter "label=com.docker.compose.project.working_dir=${PWD}" \
-    --filter label=com.docker.compose.service=api)" || return 1
+    --filter "label=com.docker.compose.service=${service}")" || return 1
   if [[ -z "$id" ]]; then
     id="$(docker ps -q --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:-overlayhub}" \
-      --filter label=com.docker.compose.service=api)" || return 1
+      --filter "label=com.docker.compose.service=${service}")" || return 1
   fi
   printf '%s' "${id%%$'\n'*}"
 }
@@ -29,9 +30,9 @@ copier_donnee() {
 # Renseigne DATA (dossier des données) et api_arretee (0|1) pour l'appelant.
 # À appeler sans « if » ni « || » : sinon set -e ne s'appliquerait plus à l'intérieur.
 sauvegarder() {
-  local dossier="$1" arret_autorise="$2" api_id monte js_copie
+  local dossier="$1" arret_autorise="$2" api_id worker_id monte js_copie
   api_arretee=0
-  api_id="$(conteneur_api)"
+  api_id="$(conteneur_service api)"
   DATA="$(chemin_absolu "${DATA_DIR:-./data}")"
   if [[ -n "$api_id" ]]; then
     # Dossier réellement monté sur /data dans le conteneur en service
@@ -63,9 +64,14 @@ sauvegarder() {
     else
       echo "Base : aucune api en service, copie directe des fichiers."
     fi
+    # Le worker de conversion garde la base ouverte et y écrit toutes les 5 s
+    worker_id="$(conteneur_service ffmpeg-worker)"
+    [[ -z "$worker_id" ]] || docker stop -t 20 "$worker_id" > /dev/null
     copier_donnee db.sqlite "$dossier"
     copier_donnee db.sqlite-wal "$dossier"
     copier_donnee db.sqlite-shm "$dossier"
+    [[ -z "$worker_id" ]] || docker start "$worker_id" > /dev/null ||
+      echo "ATTENTION : worker de conversion non relancé (« docker compose up -d »)." >&2
   fi
   [[ -f "${dossier}/db.sqlite" ]] || echo "Base : pas encore de base dans ${DATA} (rien à sauvegarder)."
 

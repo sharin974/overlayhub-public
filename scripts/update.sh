@@ -121,10 +121,10 @@ retour_arriere() {
   {
     echo
     echo "Pour revenir à la version précédente (${precedent}) :"
-    echo "  cd ${PWD} && git checkout ${precedent} && docker compose up -d --build"
+    echo "  cd ${PWD} && git checkout ${precedent} && docker compose up -d --build --remove-orphans"
     if [[ -f "${dest}/db.sqlite" ]]; then
       echo "Si l'ancienne version refuse la base, remettre celle d'avant la mise à jour (${dest}/db.sqlite) :"
-      echo "  docker compose stop api && docker run --rm --user 0:0 --entrypoint sh -v '${DATA}:/d' -v '${PWD}/${dest}:/b:ro' \\"
+      echo "  docker compose stop && docker run --rm --user 0:0 --entrypoint sh -v '${DATA}:/d' -v '${PWD}/${dest}:/b:ro' \\"
       echo "    busybox:stable -c 'cp /b/db.sqlite /d/db.sqlite && rm -f /d/db.sqlite-wal /d/db.sqlite-shm' && docker compose up -d"
     fi
     if ((api_arretee)); then
@@ -157,7 +157,11 @@ echo "Version : ${ref} ($(git rev-parse --short HEAD)), précédente : ${precede
 # Fonctions de la nouvelle version (AJOUTS conservé : il sert à la liste finale)
 # shellcheck source=scripts/lib-env.sh
 source scripts/lib-env.sh
-AJOUTS=()
+# Relancé : complète ce que l'ancienne bibliothèque ne savait pas générer (AI_SECRET), puis recharge
+# .env (les valeurs déjà exportées, vides, primeraient sur le fichier pour Compose)
+completer_env
+normaliser_env
+charger_env
 for cle in ${ajouts[@]+"${ajouts[@]}"}; do AJOUTS+=("$cle"); done
 
 # ---------- 5. Reconstruction ----------

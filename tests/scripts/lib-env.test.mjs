@@ -27,6 +27,7 @@ docker() {
   case "$*" in
     "run --rm amir20/dozzle"*) echo "password: factice" ;;
     "compose ps -q api") echo abc ;;
+    "compose up"*) printf '%s' "\${AI_SECRET-}" > vu-ai-secret ;;
     "inspect --format"*) echo healthy ;;
   esac
 }
@@ -92,6 +93,22 @@ test('completer_env : crée .env avec secrets, puis ajoute seulement les clés n
   writeFileSync(join(d, '.env'), env(d).replace('OVERLAYHUB_MODE=complet', 'OVERLAYHUB_MODE=solo'));
   lib(d, 'completer_env exemple; ! vient_d_etre_ajoute OVERLAYHUB_MODE');
   assert.equal(valeurs(d).OVERLAYHUB_MODE, 'solo');
+});
+
+test('completer_env : AI_SECRET généré (64 hexadécimaux) à la création, à l\'ajout et s\'il est vide, jamais écrasé', (t) => {
+  const HEX = /^[0-9a-f]{64}$/;
+  const sur = (fichiers) => {
+    const d = dossier(t, { ...scripts(), exemple: 'A=1\nAI_SECRET=\n', ...fichiers });
+    lib(d, 'completer_env exemple');
+    const secret = valeurs(d).AI_SECRET;
+    lib(d, 'completer_env exemple');
+    assert.equal(valeurs(d).AI_SECRET, secret, 'relancé : inchangé');
+    return secret;
+  };
+  assert.match(sur({}), HEX);
+  assert.match(sur({ '.env': 'A=1\n' }), HEX);
+  assert.match(sur({ '.env': 'AI_SECRET=\n' }), HEX);
+  assert.equal(sur({ '.env': 'AI_SECRET=perso\n' }), 'perso');
 });
 
 test('normaliser_env : retire les espaces de MTX_READ_IPS', (t) => {
@@ -168,6 +185,27 @@ test('install.sh puis update.sh : déroulement complet avec les outils de macOS'
   const r2 = lancer(poste, ['scripts/update.sh', 'v2']);
   assert.match(r2.stdout, /Mise à jour terminée\./);
   assert.equal(env(poste), `${avant}NOUVEAU=oui\n`);
+
+  // Secret généré par la seule bibliothèque de la version visée : complété dans la même mise à jour
+  const bloc = /  # Hors SECRETS[\s\S]*?\n  fi\n/;
+  const nouvelleLib = lire('scripts/lib-env.sh');
+  assert.match(nouvelleLib, bloc);
+  writeFileSync(join(depot, 'scripts/lib-env.sh'), nouvelleLib.replace(bloc, ''));
+  writeFileSync(join(depot, '.env.example'), `${exemple().replace(/^AI_SECRET=.*\n/m, '')}NOUVEAU=oui\n`);
+  git(depot, 'commit', '--quiet', '-am', 'v3');
+  git(depot, 'tag', 'v3');
+  writeFileSync(join(depot, 'scripts/lib-env.sh'), nouvelleLib);
+  writeFileSync(join(depot, '.env.example'), `${exemple()}NOUVEAU=oui\n`);
+  git(depot, 'commit', '--quiet', '-am', 'v4');
+  git(depot, 'tag', 'v4');
+  writeFileSync(join(poste, '.env'), env(poste).replace(/^AI_SECRET=.*\n/m, ''));
+  writeFileSync(join(poste, '.git/info/exclude'), 'bsd.sh\nvu-ai-secret\n');
+  lancer(poste, ['scripts/update.sh', 'v3']);
+  const r4 = lancer(poste, ['scripts/update.sh', 'v4']);
+  assert.match(r4.stdout, /Mise à jour terminée\./);
+  assert.match(valeurs(poste).AI_SECRET, /^[0-9a-f]{64}$/);
+  // La valeur exportée (vide avant) ne doit pas masquer celle de .env pour Compose
+  assert.equal(readFileSync(join(poste, 'vu-ai-secret'), 'utf8'), valeurs(poste).AI_SECRET);
 });
 
 // Ce que la machine de test (Bash récent, outils GNU) ne peut pas reproduire

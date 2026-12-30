@@ -76,15 +76,14 @@ export function readHead(file, bytes = 64 * 1024) {
   }
 }
 
-// Reçoit un fichier multipart sous un nom provisoire dans le dossier du projet ; renvoie { id, tmp }.
+// Reçoit un fichier multipart sous un nom provisoire dans le dossier donné ; renvoie { id, tmp }.
 // Au-delà de maxBytes, lève tooBig() et ne laisse rien sur le disque.
-async function receiveToTemp(file, eventId, maxBytes, tooBig) {
+async function receiveToTemp(file, dir, maxBytes, tooBig, input = file.file) {
   const id = crypto.randomUUID();
-  const dir = path.join(config.mediaDir, String(eventId));
   const tmp = path.join(dir, `${id}.part`);
   fs.mkdirSync(dir, { recursive: true });
   try {
-    await pipeline(file.file, fs.createWriteStream(tmp));
+    await pipeline(input, fs.createWriteStream(tmp));
     if (file.file.truncated) throw tooBig();
   } catch (err) {
     fs.rmSync(tmp, { force: true });
@@ -94,6 +93,8 @@ async function receiveToTemp(file, eventId, maxBytes, tooBig) {
   return { id, tmp };
 }
 
+const eventDir = (eventId) => path.join(config.mediaDir, String(eventId));
+
 // Renomme le fichier provisoire avec l'extension du type réel et l'inscrit dans les médias
 function storeMedia(eventId, { id, tmp }, { kind, ext, mime }, originalName) {
   const { size } = fs.statSync(tmp);
@@ -102,6 +103,17 @@ function storeMedia(eventId, { id, tmp }, { kind, ext, mime }, originalName) {
   const res = db.prepare(`INSERT INTO media (event_id, kind, filename, original_name, mime, size)
     VALUES (?, ?, ?, ?, ?, ?)`).run(eventId, kind, rel, originalName, mime, size);
   return { mediaId: Number(res.lastInsertRowid), url: `/media/${rel}` };
+}
+
+// Image reçue d'un générateur : signature PNG / JPEG vérifiée avant de l'inscrire ; renvoie son nom de fichier
+export function saveGeneratedImage(eventId, buf, name) {
+  const type = sniffType(buf);
+  if (type?.ext !== '.png' && type?.ext !== '.jpg') throw new HttpError(415, 'Image générée illisible (PNG ou JPEG attendu)');
+  const id = crypto.randomUUID();
+  const tmp = path.join(eventDir(eventId), `${id}.part`);
+  fs.mkdirSync(eventDir(eventId), { recursive: true });
+  fs.writeFileSync(tmp, buf);
+  return storeMedia(eventId, { id, tmp }, type, `${name}${type.ext}`).url.slice('/media/'.length);
 }
 
 // Lit le fichier d'une requête multipart et l'enregistre ; renvoie { mediaId, kind, fields, originalName }
@@ -118,7 +130,7 @@ export async function saveImageFromRequest(req, eventId, { video = false } = {})
   const tooBig = (limit) => new HttpError(413, `Fichier trop lourd (${Math.round(limit / MB)} Mo max)`);
 
   // Écrit sous un nom provisoire, vérifie le contenu, puis renomme avec l'extension du type réel
-  const received = await receiveToTemp(file, eventId, maxBytes, () => tooBig(maxBytes));
+  const received = await receiveToTemp(file, eventDir(eventId), maxBytes, () => tooBig(maxBytes));
   const { tmp } = received;
 
   const type = sniffType(readHead(tmp));
@@ -140,6 +152,69 @@ export async function saveImageFromRequest(req, eventId, { video = false } = {})
     if (v && typeof v === 'object' && 'value' in v && !v.file) fields[k] = String(v.value);
   }
   return { mediaId, kind: type.kind, fields, originalName: file.filename };
+}
+
+// ---------- Vidéos sources à convertir ----------
+
+// Marques « ftyp » qui ne sont pas des vidéos (photos AVIF / HEIF, audio). Liste de refus plutôt que
+// d'acceptation : les caméras inventent leurs marques
+const NOT_VIDEO_BRANDS = ['avif', 'avis', 'heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'mif1', 'msf1', 'M4A ', 'M4B '];
+
+// MP4 / MOV (boîte « ftyp ») ou MKV (EBML, DocType « matroska ») ; null sinon
+export function sniffSource(buf) {
+  if (buf.toString('latin1', 4, 8) === 'ftyp') {
+    const brand = buf.toString('latin1', 8, 12);
+    if (NOT_VIDEO_BRANDS.includes(brand)) return null;
+    return { ext: brand === 'qt  ' ? '.mov' : '.mp4' };
+  }
+  if (startsWith(buf, [0x1a, 0x45, 0xdf, 0xa3]) && buf.subarray(0, 64).includes('matroska')) return { ext: '.mkv' };
+  return null;
+}
+
+// Signature lue sur le début du flux, avant d'ouvrir le fichier de destination. Refus : le reste de
+// l'envoi est lu sans être écrit (le navigateur reçoit la réponse). Renvoie { type, input } où input
+// redonne le flux entier
+async function peekSource(stream) {
+  const chunks = stream[Symbol.asyncIterator]();
+  let head = Buffer.alloc(0);
+  let next = await chunks.next();
+  for (; !next.done; next = await chunks.next()) {
+    head = Buffer.concat([head, next.value]);
+    if (head.length >= 64) break;
+  }
+  const type = sniffSource(head.subarray(0, 64));
+  if (!type) {
+    while (!next.done) next = await chunks.next();
+    throw new HttpError(400, 'Format accepté : vidéo MP4, MOV ou MKV');
+  }
+  async function* input() {
+    yield head;
+    for (let n = await chunks.next(); !n.done; n = await chunks.next()) yield n.value;
+  }
+  return { type, input: input() };
+}
+
+// Lit une requête multipart (champs avant ou après le fichier) ; la source est écrite dans dir sous un
+// nom provisoire, une fois sa signature vérifiée. Renvoie { source: { tmp, ext, name } | null, fields } ; rien ne reste en cas d'erreur
+export async function saveVideoSource(req, dir, maxBytes) {
+  const tooBig = () => new HttpError(413, `Vidéo trop lourde (${Math.round(maxBytes / MB)} Mo max)`);
+  const fields = {};
+  let source = null;
+  try {
+    for await (const part of req.parts({ limits: { fileSize: maxBytes, files: 1, fields: 4 } })) {
+      if (part.type !== 'file') {
+        fields[part.fieldname] = String(part.value);
+        continue;
+      }
+      const { type, input } = await peekSource(part.file);
+      const { tmp } = await receiveToTemp(part, dir, maxBytes, tooBig, input);
+      source = { tmp, ext: type.ext, name: part.filename };
+    }
+  } catch (err) {
+    if (source) fs.rmSync(source.tmp, { force: true });
+    throw err;
+  }
+  return { source, fields };
 }
 
 // ---------- Polices de la DA ----------
@@ -165,7 +240,7 @@ export async function saveFontFromRequest(req, eventId) {
   if (!file) throw new HttpError(400, 'Aucun fichier');
   const tooBig = () => new HttpError(413, `Police trop lourde (${MAX_FONT_BYTES / MB} Mo max)`);
 
-  const received = await receiveToTemp(file, eventId, MAX_FONT_BYTES, tooBig);
+  const received = await receiveToTemp(file, eventDir(eventId), MAX_FONT_BYTES, tooBig);
   const { tmp } = received;
   const type = sniffFont(readHead(tmp, 4));
   if (!type) {

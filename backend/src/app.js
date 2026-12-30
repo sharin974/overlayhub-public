@@ -29,6 +29,10 @@ import { userRoutes } from './routes/users.js';
 import { orgRoutes } from './routes/orgs.js';
 import { healthRoutes } from './routes/health.js';
 import { archiveRoutes } from './routes/archives.js';
+import { jobRoutes } from './routes/jobs.js';
+import { aiRoutes } from './routes/ai.js';
+import { removePartialSources, startJobRelay } from './jobs.js';
+import { startRunRelay } from './ai/run.js';
 import { startCleanup } from './ohub/store.js';
 import { startHealth, stopHealth, currentHealth } from './health.js';
 
@@ -63,7 +67,8 @@ export async function buildApp({ logger = { level: 'info' }, health = false } = 
   app.setErrorHandler((err, req, reply) => {
     const status = err.statusCode && err.statusCode < 500 ? err.statusCode : 500;
     if (status === 500) req.log.error(err);
-    reply.code(status).send({ error: status === 500 ? 'Erreur serveur' : err.message });
+    // expose : message écrit pour l'utilisateur, montré même en 500
+    reply.code(status).send({ error: status === 500 && !err.expose ? 'Erreur serveur' : err.message });
   });
 
   // JSON : un corps vide est accepté (Companion envoie Content-Type: application/json sans corps)
@@ -112,6 +117,8 @@ export async function buildApp({ logger = { level: 'info' }, health = false } = 
   await app.register(orgRoutes);
   await app.register(healthRoutes);
   await app.register(archiveRoutes);
+  await app.register(jobRoutes);
+  await app.register(aiRoutes);
 
   // Public et sans détail ; 200 tant que l'API répond (contrôle de santé Docker et update.sh)
   app.get('/api/health', async () => ({ ok: true, status: currentHealth().status }));
@@ -131,9 +138,14 @@ export async function buildApp({ logger = { level: 'info' }, health = false } = 
   restoreAutoHide();
   restoreAnnounce();
   const stopCta = startCta();
+  removePartialSources();
+  // Avancement des conversions, écrit en base par le worker
+  const stopJobRelay = startJobRelay();
+  // Générations IA : interrompues par l'arrêt précédent, puis suivi de leur conversion
+  const stopRunRelay = startRunRelay();
   // Archives de plus de 30 jours et fichiers temporaires orphelins : au démarrage puis chaque jour
   const stopCleanup = startCleanup();
-  app.addHook('onClose', async () => { stopCleanup(); stopCta(); cancelAllAutoHide(); cancelAllAnnounce(); stopHealth(); });
+  app.addHook('onClose', async () => { stopCleanup(); stopRunRelay(); stopJobRelay(); stopCta(); cancelAllAutoHide(); cancelAllAnnounce(); stopHealth(); });
 
   // Relevé du tableau d'état, sans retarder le démarrage
   if (health) startHealth(health === true ? {} : health);

@@ -27,6 +27,11 @@ services:
       WS_ORIGINS: ${WS_ORIGINS:-}
       MAX_VIDEO_MB: ${MAX_VIDEO_MB:-300}
       MAX_IMPORT_MB: ${MAX_IMPORT_MB:-2048}
+      MAX_VIDEO_SOURCE_MB: ${MAX_VIDEO_SOURCE_MB:-2048}
+      AI_BETA: ${AI_BETA:-false}
+      AI_SECRET: ${AI_SECRET:-}
+      MAGNIFIC_VIDEO_MODEL: ${MAGNIFIC_VIDEO_MODEL:-kling-o1-std}
+      MAGNIFIC_VIDEO_SECONDS: ${MAGNIFIC_VIDEO_SECONDS:-5}
       RTMP_PORT: ${RTMP_PORT:-1935}
       SRT_PORT: ${SRT_PORT:-8890}
       RTSP_PORT: ${RTSP_PORT:-8554}
@@ -58,9 +63,10 @@ services:
       - "${HTTP_PORT:-80}:80"
     environment:
       TZ: ${TZ:-Indian/Reunion}
-      # nginx.conf est un gabarit : envsubst (image officielle) n'y remplace que MAX_IMPORT_MB, au démarrage
+      # nginx.conf est un gabarit : envsubst (image officielle) n'y remplace que ces deux limites, au démarrage
       MAX_IMPORT_MB: ${MAX_IMPORT_MB:-2048}
-      NGINX_ENVSUBST_FILTER: ^MAX_IMPORT_MB$$
+      MAX_VIDEO_SOURCE_MB: ${MAX_VIDEO_SOURCE_MB:-2048}
+      NGINX_ENVSUBST_FILTER: ^MAX_(IMPORT|VIDEO_SOURCE)_MB$$
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/templates/default.conf.template:ro
       - ./nginx/securite.conf:/etc/nginx/overlayhub/securite.conf:ro
@@ -119,4 +125,22 @@ services:
     volumes:
       - ./mediamtx/mediamtx.yml:/mediamtx.yml:ro
 
-  # Plus tard : ffmpeg-worker (conversion MP4 -> WebM, hors direct)
+  # Conversion MP4 -> WebM (hors direct) : une vidéo à la fois, en priorité basse et CPU plafonné
+  # (FFMPEG_CPUS). Lit la file dans la base de l'api, qu'il ne migre jamais : il démarre après elle.
+  ffmpeg-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.worker
+      args:
+        NODE_VERSION: ${NODE_VERSION:-22}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    cpus: ${FFMPEG_CPUS:-2}
+    environment:
+      TZ: ${TZ:-Indian/Reunion}
+      DATA_DIR: /data
+      MAX_VIDEO_MB: ${MAX_VIDEO_MB:-300}
+    volumes:
+      - ${DATA_DIR:-./data}:/data

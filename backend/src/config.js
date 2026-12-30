@@ -40,6 +40,13 @@ export function loadConfig(env) {
   const sessionIdleMs = Math.max(1, Number(env.SESSION_HOURS) || 12) * HOUR;
   return {
     edition: editionOf(env.OVERLAYHUB_MODE),
+    // Fonctions IA en Beta : affichées seulement si AI_BETA=true
+    aiBeta: env.AI_BETA === 'true',
+    // Chiffre les clés API des membres : 64 caractères hexadécimaux, sinon considéré absent
+    aiSecret: /^[0-9a-f]{64}$/i.test(env.AI_SECRET ?? '') ? Buffer.from(env.AI_SECRET, 'hex') : null,
+    magnificVideoModel: env.MAGNIFIC_VIDEO_MODEL || 'kling-o1-std',
+    // Magnific n'accepte que 5 ou 10 secondes
+    magnificVideoSeconds: Number(env.MAGNIFIC_VIDEO_SECONDS) === 10 ? 10 : 5,
     port: Number(env.PORT || 3000),
     dataDir,
     mediaDir: path.join(dataDir, 'media'),
@@ -77,6 +84,8 @@ export function loadConfig(env) {
     streamPublishPass: env.MTX_PUBLISH_PASS || '',
     // Fichier .ohub téléversé : limite en Mo (nginx.conf doit suivre la même valeur)
     maxImportMb: Math.max(1, Number(env.MAX_IMPORT_MB) || 2048),
+    // Vidéo source à convertir (MP4 / MOV / MKV) : limite en Mo (nginx.conf suit la même valeur)
+    maxVideoSourceBytes: Math.max(1, Number(env.MAX_VIDEO_SOURCE_MB) || 2048) * 1024 * 1024,
     // Vidéos de fond (WebM) : limite en Mo, réglable dans .env
     maxVideoBytes: Math.max(1, Number(env.MAX_VIDEO_MB) || 300) * 1024 * 1024,
   };

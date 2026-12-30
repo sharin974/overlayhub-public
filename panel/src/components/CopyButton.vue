@@ -8,7 +8,7 @@ const done = ref(false);
 let timer;
 async function copy() {
   if (!(await copyText(props.text))) {
-    ui.error = 'Copie impossible : sélectionnez l’adresse à la main.';
+    ui.error = 'Copie impossible : sélectionnez le texte à la main.';
     return;
   }
   done.value = true;

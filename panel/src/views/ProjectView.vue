@@ -1,7 +1,9 @@
 <script setup>
-// Page d'un projet : cinq onglets (Régie, Habillage, Médias, Sorties, Pilotage) suivant l'adresse #/p/<id>/<onglet>
+// Page d'un projet : onglets (Régie, Habillage, Médias, Sorties, Pilotage, Beta si AI_BETA) suivant l'adresse #/p/<id>/<onglet>
 import { computed, nextTick, onMounted, watch } from 'vue';
-import { currentProject } from '../api.js';
+import { currentProject, session } from '../api.js';
+import { projectTabs } from '../beta.js';
+import BetaAiCard from '../components/BetaAiCard.vue';
 import { route, go, routeHash } from '../router.js';
 import DirectConsole from '../components/DirectConsole.vue';
 import HealthStrip from '../components/HealthStrip.vue';
@@ -26,7 +28,9 @@ import MediaTab from './MediaTab.vue';
 import { scrollCurrentIntoView } from '../scrollCurrent.js';
 import { hasLayer, sectionsFor } from '../kits.js';
 
-const TABS = [['regie', 'Régie'], ['habillage', 'Habillage'], ['medias', 'Médias'], ['sorties', 'Sorties'], ['pilotage', 'Pilotage']];
+const tabs = computed(() => projectTabs(session.user));
+// Onglet Beta demandé sans AI_BETA : Régie, comme toute adresse d'onglet inconnue
+const tab = computed(() => (tabs.value.some(([t]) => t === route.tab) ? route.tab : 'regie'));
 // Sections de l'onglet Habillage selon les calques du type de projet (kits.js)
 const sections = computed(() => sectionsFor(currentProject.layers));
 // Cartes de la Régie et de l'Habillage : seulement pour les éléments du projet (page Paramètres)
@@ -42,16 +46,16 @@ const ready = computed(() => currentProject.id === route.id);
 
 // Onglets au clavier (motif WAI-ARIA) : flèches gauche / droite, Début, Fin
 function onTabKey(e, i) {
-  const n = TABS.length;
+  const n = tabs.value.length;
   const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
   if (to === undefined) return;
   e.preventDefault();
-  select(TABS[to]);
-  nextTick(() => document.getElementById(`tab-${TABS[to][0]}`)?.focus());
+  select(tabs.value[to]);
+  nextTick(() => document.getElementById(`tab-${tabs.value[to][0]}`)?.focus());
 }
 
 // Au chargement direct aussi (les onglets téléportés arrivent après le montage : d'où nextTick)
-watch([() => route.tab, section, ready], scrollCurrentIntoView, { flush: 'post' });
+watch([tab, section, ready], scrollCurrentIntoView, { flush: 'post' });
 onMounted(() => nextTick(scrollCurrentIntoView));
 </script>
 
@@ -61,15 +65,15 @@ onMounted(() => nextTick(scrollCurrentIntoView));
   <template v-else>
     <Teleport defer to="#subnav">
       <nav class="tabs" role="tablist" aria-label="Sections du projet">
-        <button v-for="(t, i) in TABS" :id="`tab-${t[0]}`" :key="t[0]" type="button" role="tab"
-          :aria-selected="route.tab === t[0]" :aria-controls="route.tab === t[0] ? `panel-${t[0]}` : undefined"
-          :tabindex="route.tab === t[0] ? 0 : -1"
+        <button v-for="(t, i) in tabs" :id="`tab-${t[0]}`" :key="t[0]" type="button" role="tab"
+          :aria-selected="tab === t[0]" :aria-controls="tab === t[0] ? `panel-${t[0]}` : undefined"
+          :tabindex="tab === t[0] ? 0 : -1"
           @click="select(t)" @keydown="onTabKey($event, i)">{{ t[1] }}</button>
       </nav>
     </Teleport>
 
-    <section :id="`panel-${route.tab}`" :key="currentProject.id" role="tabpanel" :aria-labelledby="`tab-${route.tab}`">
-      <div v-if="route.tab === 'regie'" class="regie">
+    <section :id="`panel-${tab}`" :key="currentProject.id" role="tabpanel" :aria-labelledby="`tab-${tab}`">
+      <div v-if="tab === 'regie'" class="regie">
         <HealthStrip />
         <DirectConsole />
         <div class="regie-side">
@@ -83,7 +87,7 @@ onMounted(() => nextTick(scrollCurrentIntoView));
         </div>
       </div>
 
-      <div v-else-if="route.tab === 'habillage'" class="habillage">
+      <div v-else-if="tab === 'habillage'" class="habillage">
         <nav class="subsections" aria-label="Sections de l’habillage">
           <a v-for="[s, l] in sections" :key="s" :href="sectionHref(s)" :aria-current="section === s ? 'page' : undefined">{{ l }}</a>
         </nav>
@@ -114,8 +118,9 @@ onMounted(() => nextTick(scrollCurrentIntoView));
         </div>
       </div>
 
-      <MediaTab v-else-if="route.tab === 'medias'" />
-      <AddressesCard v-else :part="route.tab" />
+      <MediaTab v-else-if="tab === 'medias'" />
+      <BetaAiCard v-else-if="tab === 'beta'" />
+      <AddressesCard v-else :part="tab" />
     </section>
   </template>
 </template>

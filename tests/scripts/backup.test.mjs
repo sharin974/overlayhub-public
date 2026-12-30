@@ -20,6 +20,11 @@ const lire = (chemin) => readFileSync(join(RACINE, chemin), 'utf8').replaceAll('
 const DOCKER = `#!/usr/bin/env bash
 echo "docker $*" >> appels.txt
 case "$*" in
+  *service=ffmpeg-worker*) [[ -n "\${SANS_WORKER:-}" ]] || echo wrk ;;
+  # La base ne porte « figée » qu'entre l'arrêt et la relance du worker
+  "stop -t 20 wrk") [[ -z "\${ECRIT:-}" ]] || echo "base figée" > data/db.sqlite ;;
+  "start wrk") [[ -z "\${ECRIT:-}" ]] || echo "base réécrite par le worker" > data/db.sqlite ;;
+  "compose build"*) exit "\${BUILD_CODE:-0}" ;;
   "ps -q"*) [[ "\${DOCKER_CAS:-}" == sans-api ]] || echo abc ;;
   "exec abc node"*) [[ "\${DOCKER_CAS:-}" != echec ]] || exit 1 ;;
   "cp abc:"*) echo "copie de la base" > "$3" ;;
@@ -272,4 +277,31 @@ test('update.sh : arrêt de secours de l\'api quand la copie à chaud échoue', 
   const nom = readdirSync(join(d, 'backups')).find((n) => DATE.test(n));
   assert.equal(readFileSync(join(d, 'backups', nom, 'db.sqlite'), 'utf8'), 'base en service');
   assert.ok(existsSync(join(d, 'backups', nom, 'version-precedente.txt')));
+});
+
+test('copie directe (mise à jour ou api absente) : worker arrêté pendant la copie puis relancé', (t) => {
+  for (const [commande, cas, racine] of [
+    ['bash scripts/update.sh v1 --depuis v1', 'echec', 'backups'], ['bash scripts/backup.sh', 'sans-api', 'backups/auto']]) {
+    const d = depot(t);
+    reussir(lancer(d, commande, { DOCKER_CAS: cas, ECRIT: '1' }));
+    const liste = appels(d);
+    assert.ok(liste.indexOf('docker stop -t 20 wrk') >= 0, cas);
+    assert.ok(liste.indexOf('docker start wrk') > liste.indexOf('docker stop -t 20 wrk'), cas);
+    const nom = readdirSync(join(d, racine)).find((n) => DATE.test(n));
+    assert.equal(readFileSync(join(d, racine, nom, 'db.sqlite'), 'utf8'), 'base figée\n', cas);
+  }
+});
+
+test('copie directe sans conteneur worker (ancienne installation, solo) : aucune erreur', (t) => {
+  const d = depot(t);
+  reussir(lancer(d, 'bash scripts/update.sh v1 --depuis v1', { DOCKER_CAS: 'echec', SANS_WORKER: '1' }));
+  assert.doesNotMatch(appels(d).join('\n'), /docker (stop -t 20 wrk|start)/);
+});
+
+test('update.sh : retour arrière proposé avec --remove-orphans, tout arrêté avant de remettre la base', (t) => {
+  const d = depot(t);
+  const r = lancer(d, 'bash scripts/update.sh v1 --depuis v1', { BUILD_CODE: '1' });
+  assert.notEqual(r.status, 0, r.stdout);
+  assert.match(r.stderr, /git checkout \S+ && docker compose up -d --build --remove-orphans/);
+  assert.match(r.stderr, /docker compose stop && docker run/);
 });

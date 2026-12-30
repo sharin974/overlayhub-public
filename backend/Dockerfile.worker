@@ -1,0 +1,11 @@
+# Convertisseur vidéo : même base que l'api (Dockerfile), plus FFmpeg
+ARG NODE_VERSION=22
+FROM node:${NODE_VERSION}-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+ENV NODE_ENV=production
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY src ./src
+USER node
+CMD ["node", "src/worker/worker.js"]

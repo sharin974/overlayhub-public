@@ -1,7 +1,7 @@
 <script setup>
-// Mon compte : nom affiché, mot de passe, thème du panel
-import { reactive, ref, watch } from 'vue';
-import { session, theme, setThemePref, updateMe, run, busy } from '../api.js';
+// Mon compte : nom affiché, mot de passe, clé Magnific (Beta), thème du panel
+import { computed, reactive, ref, watch } from 'vue';
+import { session, theme, setThemePref, updateMe, listAiKeys, saveAiKey, deleteAiKey, run, busy } from '../api.js';
 
 const THEME_CHOICES = [['system', 'Système'], ['day', 'Jour'], ['night', 'Nuit']];
 
@@ -40,6 +40,26 @@ async function savePassword() {
     pwdDone.value = 'Mot de passe changé. Les autres sessions ont été déconnectées.';
   }
 }
+
+// Clé Magnific : jamais relue, seulement sa date et ses 4 derniers caractères
+const magnific = ref(null);
+const keyInput = ref('');
+const keyError = ref('');
+const keyDone = ref('');
+const keyDate = computed(() => magnific.value && new Date(magnific.value.updatedAt).toLocaleDateString('fr-FR'));
+async function keyAction(send, done = '') {
+  if (busy('me:aikey')) return;
+  keyError.value = '';
+  keyDone.value = '';
+  const keys = await run(send, 'me:aikey', (m) => { keyError.value = m; });
+  if (!keys) return;
+  magnific.value = keys.find((k) => k.provider === 'magnific') || null;
+  if (done) keyInput.value = '';
+  keyDone.value = done;
+}
+watch(() => session.user?.aiBeta, (on) => { if (on) keyAction(listAiKeys); }, { immediate: true });
+const saveMagnific = () => keyInput.value.trim() && keyAction(() => saveAiKey('magnific', keyInput.value.trim()), 'Clé enregistrée.');
+const removeMagnific = () => keyAction(() => deleteAiKey('magnific'), 'Clé supprimée.');
 </script>
 
 <template>
@@ -77,6 +97,24 @@ async function savePassword() {
       <div class="actions">
         <button type="submit" :disabled="busy('me:password')">Changer le mot de passe</button>
       </div>
+    </form>
+
+    <form v-if="session.user?.aiBeta" class="card" aria-labelledby="account-magnific-title" @submit.prevent="saveMagnific">
+      <h2 id="account-magnific-title">Clé Magnific</h2>
+      <p class="muted small-note">Un abonnement Magnific ne fournit pas de clé API : créez-la dans votre espace développeur Magnific (facturation à l'usage).</p>
+      <template v-if="magnific">
+        <p v-if="magnific.unreadable" class="error">Clé à ressaisir : elle ne peut plus être déchiffrée.</p>
+        <p v-else class="muted">Clé enregistrée le {{ keyDate }}, terminée par <span class="mono">{{ magnific.last4 }}</span></p>
+      </template>
+      <div class="form-row">
+        <label class="field">{{ magnific ? 'Nouvelle clé API' : 'Clé API' }}
+          <input v-model="keyInput" type="password" autocomplete="new-password" maxlength="512" spellcheck="false">
+        </label>
+        <button type="submit" :disabled="!keyInput.trim() || busy('me:aikey')">Enregistrer</button>
+        <button v-if="magnific" type="button" :disabled="busy('me:aikey')" @click="removeMagnific">Supprimer</button>
+      </div>
+      <p v-if="keyError" class="error" role="alert">{{ keyError }}</p>
+      <p class="success" role="status">{{ keyDone }}</p>
     </form>
 
     <article class="card">

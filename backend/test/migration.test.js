@@ -62,7 +62,7 @@ function snapshot() {
 
 test('la base passe à la dernière version avec un seul administrateur', async () => {
   const { version, users } = snapshot();
-  assert.equal(version, 4);
+  assert.equal(version, 6);
   assert.equal(users.length, 1);
   assert.equal(users[0].username, 'admin');
   assert.equal(users[0].is_admin, 1);

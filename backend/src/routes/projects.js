@@ -104,6 +104,16 @@ const formatId = (id) => format(projectRow.get(id));
 
 const configOf = (id) => json(db.prepare('SELECT config FROM events WHERE id = ?').get(id).config, {});
 
+// Modifie le thème d'un projet (polices importées gardées) et prévient ses overlays
+export function applyTheme(id, style, patch) {
+  const cfg = configOf(id);
+  const base = baseTheme(style);
+  const current = { ...base, ...themeOverrides(cfg.theme, style) };
+  cfg.theme = themeOverrides(mergeTheme(base, current, patch), style);
+  db.prepare('UPDATE events SET config = ? WHERE id = ?').run(JSON.stringify(cfg), id);
+  broadcast(id, 'event:update', getProject(id));
+}
+
 // Médias d'un projet (du plus récent au plus ancien) et place qu'ils occupent
 function listMedia(id) {
   const files = mediaRows.all(id).map((m) => ({
@@ -232,7 +242,11 @@ function duplicate(from, toId, style, parts) {
 // ses overlays sont prévenus puis déconnectés
 // En deux temps pour un remplacement : les lignes dans la transaction, le reste une fois validée
 export function deleteProjectRows(id) {
-  const files = db.prepare('SELECT filename FROM media WHERE event_id = ?').all(id);
+  const files = [
+    ...db.prepare('SELECT filename FROM media WHERE event_id = ?').all(id).map((m) => path.join(config.mediaDir, m.filename)),
+    // Sources des conversions (les tâches partent en cascade ; le worker arrête celle en cours)
+    ...db.prepare('SELECT source_file FROM jobs WHERE event_id = ?').all(id).map((j) => path.join(config.dataDir, j.source_file)),
+  ];
   db.prepare('DELETE FROM events WHERE id = ?').run(id);
   return files;
 }
@@ -243,7 +257,7 @@ export function cleanupProject(id, files, { replaced = false } = {}) {
   forgetCta(id);
   forgetAnnounce(id);
   closeProject(id, { replaced });
-  for (const f of files) fs.rmSync(path.join(config.mediaDir, f.filename), { force: true });
+  for (const f of files) fs.rmSync(f, { force: true });
   fs.rmSync(path.join(config.mediaDir, String(id)), { recursive: true, force: true });
 }
 

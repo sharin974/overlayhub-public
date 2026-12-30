@@ -17,9 +17,10 @@ const TEMPERATURE = { warn: 75, down: 85 }; // °C
 const LOAD_PER_CORE = { warn: 1.5, down: 3 };
 const SQLITE_WARN_MS = 200;
 const NGINX_WARN_MS = 1000;
+const WORKER_SILENT_MS = 15000; // le worker de conversion bat toutes les 5 s
 
 // Services de docker-compose.yml : sans conteneur, un service compte comme arrêté
-const EXPECTED_SERVICES = ['api', 'nginx', 'docker-proxy', 'mediamtx', 'dozzle'];
+const EXPECTED_SERVICES = ['api', 'nginx', 'docker-proxy', 'mediamtx', 'dozzle', 'ffmpeg-worker'];
 // Services dont l'arrêt met le serveur au rouge ; les autres (MediaMTX, Dozzle…) : orange
 const VITAL_SERVICES = ['api', 'nginx'];
 
@@ -147,7 +148,14 @@ export function defaultProbes({
       return result(above(load, LOAD_PER_CORE), `${decimal(load)} par cœur`, 'Moyenne sur 1 min');
     }),
 
-    notInstalled('ffmpeg', 'FFmpeg'),
+    // Worker de conversion : battement et tâche en cours lus dans la base
+    probe('ffmpeg', 'FFmpeg', async () => {
+      const beat = database.prepare('SELECT at FROM worker_heartbeat WHERE id = 1').get();
+      if (!beat) return result('absent', 'non installé');
+      if (Date.now() - beat.at > WORKER_SILENT_MS) return result('warn', 'Convertisseur arrêté');
+      const job = database.prepare("SELECT progress FROM jobs WHERE status = 'running'").get();
+      return result('ok', null, job ? `Conversion ${job.progress} %` : 'En attente');
+    }, 'warn'),
     notInstalled('ontime', 'Ontime'),
   ];
 }

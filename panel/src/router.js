@@ -1,7 +1,7 @@
 // Routeur à hachage du panel (aucune librairie). Rien ne touche au navigateur à l'import (testé sous Node).
 import { reactive } from 'vue';
 
-const TABS = ['regie', 'habillage', 'medias', 'sorties', 'pilotage'];
+const TABS = ['regie', 'habillage', 'medias', 'sorties', 'pilotage', 'beta'];
 const ADMIN_SECTIONS = ['etat', 'comptes', 'orgs', 'projets', 'serveur'];
 
 // Clé de pilotage (base64url, voir backend/src/keys.js)

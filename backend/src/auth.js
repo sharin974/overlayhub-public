@@ -78,9 +78,14 @@ export async function logoutHandler(req) {
 
 // Réponse de /api/me (après requireUser). En solo, elle porte edition: 'solo' pour que le panel masque
 // ce qui ne s'applique pas (absent = complet) ; PATCH aussi, le panel remplaçant son compte par la réponse.
+// aiBeta: true (AI_BETA) fait apparaître l'onglet Beta des projets.
 export async function meHandler(req) {
   const user = publicUser(findById.get(req.user.id));
-  return config.edition === 'solo' ? { ...user, edition: config.edition } : user;
+  return {
+    ...user,
+    ...(config.edition === 'solo' && { edition: config.edition }),
+    ...(config.aiBeta && { aiBeta: true }),
+  };
 }
 
 // Version solo : ni comptes, ni organisations, ni transfert

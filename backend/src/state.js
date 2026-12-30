@@ -202,6 +202,21 @@ export function listChat(eventId) {
     FROM chat_messages WHERE event_id = ? ORDER BY id DESC`).all(eventId);
 }
 
+// ---------- Conversions vidéo (panel seulement : absentes de l'état public) ----------
+
+const JOB_SQL = `SELECT id, profile, loop, status, progress, error, source_name AS sourceName,
+  result_media_id AS resultMediaId, created_at AS createdAt, updated_at AS updatedAt FROM jobs WHERE event_id = ?`;
+const formatJob = (r) => ({ ...r, loop: !!r.loop });
+
+export function listJobs(eventId) {
+  return db.prepare(`${JOB_SQL} ORDER BY id`).all(eventId).map(formatJob);
+}
+
+export function getJob(eventId, id) {
+  const r = db.prepare(`${JOB_SQL} AND id = ?`).get(eventId, id);
+  return r ? formatJob(r) : null;
+}
+
 // ---------- État complet ----------
 
 // État PUBLIC d'un projet (WebSocket /ws?p=… et GET /api/state/:publicKey, sans authentification) :

@@ -152,6 +152,11 @@ html:has(.lost-banner) { scroll-padding-top: 260px; } /* la barre collante est p
 .card-head h2 { white-space: nowrap; }
 .muted { color: var(--muted); font-size: 14px; }
 .push { margin-left: auto; }
+/* Onglet Beta (thème par IA) */
+.field textarea { width: 100%; resize: vertical; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
+.swatches li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.swatch { width: 32px; height: 32px; flex: none; border-radius: 8px; border: 1px solid var(--line-strong); }
 .row { display: flex; align-items: center; gap: 8px; }
 .row.wrap { flex-wrap: wrap; gap: 16px; }
 .row label, .actions label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
@@ -587,4 +592,13 @@ button.new-tile { font: inherit; font-weight: 700; }
 .check input { width: 20px; height: 20px; flex: none; }
 .working { display: grid; gap: 6px; font-size: 14px; }
 .working progress { width: 100%; accent-color: var(--accent); }
+.jobs .text, .file-name { min-width: 0; overflow-wrap: anywhere; }
+.jobs progress { width: 100%; accent-color: var(--accent); }
+.list.jobs li { flex-wrap: wrap; }
+.jobs .job-actions { flex-basis: 100%; }
 .dialog input[type="file"] { font: inherit; min-height: 44px; max-width: 100%; color: var(--text); }
+
+/* Aperçu des fonds générés (Beta) */
+.generated { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 12px; }
+.generated figure { margin: 0; display: grid; gap: 4px; }
+.generated :is(img, video) { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; border: 1px solid var(--line-strong); }

@@ -167,6 +167,48 @@ const MIGRATIONS = [
      text TEXT NOT NULL,
      received_at INTEGER NOT NULL          -- millisecondes
    );`,
+  // 5 : file de conversion vidéo (AUTOINCREMENT : un numéro n'est jamais réutilisé, la source porte son nom)
+  //     et battement du worker
+  `CREATE TABLE jobs (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+     source_file TEXT NOT NULL,            -- chemin relatif au dossier des données
+     source_name TEXT NOT NULL DEFAULT '',
+     profile TEXT NOT NULL,                -- 1080p | 720p | alpha
+     loop INTEGER NOT NULL DEFAULT 0,
+     status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','running','done','failed','cancelled')),
+     progress INTEGER NOT NULL DEFAULT 0,  -- 0 à 100
+     error TEXT,
+     result_media_id INTEGER REFERENCES media(id) ON DELETE SET NULL,
+     created_at TEXT NOT NULL DEFAULT (datetime('now')),
+     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+   );
+   CREATE TABLE worker_heartbeat (
+     id INTEGER PRIMARY KEY CHECK (id = 1),
+     at INTEGER NOT NULL                   -- millisecondes
+   );`,
+  // 6 : génération IA, clés API par membre (chiffrées) et générations ; tables jamais exportées en .ohub
+  `CREATE TABLE user_ai_keys (
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     provider TEXT NOT NULL,
+     key_enc BLOB NOT NULL,
+     iv BLOB NOT NULL,
+     tag BLOB NOT NULL,
+     updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+     PRIMARY KEY (user_id, provider)
+   );
+   CREATE TABLE ai_runs (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     status TEXT NOT NULL DEFAULT 'queued',
+     step TEXT NOT NULL DEFAULT '',
+     error TEXT,
+     input TEXT NOT NULL DEFAULT '{}',     -- JSON
+     result TEXT NOT NULL DEFAULT '{}',    -- JSON
+     created_at TEXT NOT NULL DEFAULT (datetime('now')),
+     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+   );`,
 ];
 
 const applied = db.pragma('user_version', { simple: true });

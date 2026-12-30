@@ -3,6 +3,7 @@ import { computed, onUnmounted, reactive, ref } from 'vue';
 import { route, go, PILOT_KEY } from './router.js';
 import { regieRequest } from './regieRoutes.js';
 import { thenBump } from './archives.js';
+import { clearBetaStates } from './beta.js';
 import { timerMs, formatTimer } from './kits.js';
 import { THEMES, applyTheme, resolveTheme, storedTheme, storeTheme, watchSystemTheme } from './theme.js';
 
@@ -29,6 +30,8 @@ const emptyLive = () => ({
   challenges: [],    // épreuves (Jeux IRL), dans l'ordre ; « number » = rang
   audience: [],      // questions du public (Talkshow), dans l'ordre
   chat: [],          // messages du chat, plus récent d'abord
+  job: null,         // dernière conversion vidéo annoncée (job:progress)
+  aiRun: null,       // dernière avancée de génération annoncée (ai:progress : numéro et étape)
 });
 export const live = reactive({ clockOffset: 0, ...emptyLive() });
 
@@ -99,8 +102,8 @@ const UPLOAD_TIMEOUT_MS = 120000; // images (20 Mo max) : plus long sur un Wi-Fi
 const ARCHIVE_TIMEOUT_MS = 30 * 60 * 1000; // fichiers .ohub : même délai que nginx
 
 // Envoi de fichier avec progression (XMLHttpRequest : fetch ne donne pas l'avancement de l'envoi).
-// onProgress(pct), facultatif : avancement de 0 à 100, en plus de ui.upload
-function uploadWithProgress(method, url, file, onProgress) {
+// onProgress(pct), facultatif : avancement de 0 à 100, en plus de ui.upload ; fields : autres champs du formulaire
+function uploadWithProgress(method, url, file, onProgress, fields) {
   // Projet changé pendant l'envoi : sa progression ne doit pas apparaître dans le nouveau
   const pid = currentProject.id;
   const progress = (value) => {
@@ -123,9 +126,7 @@ function uploadWithProgress(method, url, file, onProgress) {
       if (xhr.status >= 200 && xhr.status < 300) resolve(data);
       else reject(new Error(data.error || (xhr.status === 413 ? 'Fichier trop lourd' : xhr.status ? `Erreur ${xhr.status}` : 'Envoi interrompu')));
     };
-    const form = new FormData();
-    form.append('file', file);
-    xhr.send(form);
+    xhr.send(fileForm(file, fields));
   });
 }
 
@@ -210,6 +211,7 @@ async function applyUndoable(label, send, before) {
   if (done && before && currentProject.id === pid) {
     ui.lastChange = { label, undo: () => send.revert(before) };
   }
+  return done;
 }
 
 // Valeurs actuelles des clés modifiées (pour l'annulation)
@@ -230,6 +232,15 @@ export function setTheme(patch, label = 'Thème') {
   send.revert = (b) => updateEvent({ theme: b });
   return applyUndoable(label, send, before);
 }
+
+// Thème par IA (onglet Beta) : le serveur fabrique le prompt et lit la réponse, sans rien écrire
+export const aiPrompt = (pitch, mood) => request('POST', projectUrl('/ai/prompt'), { pitch, mood });
+export const aiParse = (text) => request('POST', projectUrl('/ai/parse'), { text });
+// Génération des fonds avec Magnific
+export const aiCurrentRun = () => request('GET', projectUrl('/ai/runs/current'));
+export const aiStartRun = (body) => request('POST', projectUrl('/ai/runs'), body);
+export const aiApplyRun = (id, body) => request('POST', projectUrl(`/ai/runs/${id}/apply`), body);
+export const aiDeleteRun = (id) => request('DELETE', projectUrl(`/ai/runs/${id}`));
 
 // Réglage d'un écran (intro / pause / fin), annulable
 export function setScreen(kind, patch, label) {
@@ -259,6 +270,7 @@ function setToken(token) {
   else {
     sessionStorage.removeItem(TOKEN_KEY);
     session.user = null;
+    clearBetaStates();
     ui.report = null; // le bilan d'un import ne passe pas au compte suivant
     if (!pilot.key) closeProject(); // une réponse tardive du panel ne coupe pas le pilotage
   }
@@ -537,6 +549,14 @@ export async function regenerateControlKey() {
 // Fichiers du projet ouvert
 export const listMedia = () => request('GET', projectUrl('/media'));
 
+// Conversion vidéo : le MP4 envoyé est supprimé à la fin de la tâche, seul le WebM rejoint les fichiers
+export const convertVideo = (file, profile, loop) => uploadWithProgress(
+  'POST', projectUrl('/media/convert'), file, undefined, { profile, loop: loop ? '1' : '' });
+export const listJobs = () => request('GET', projectUrl('/jobs'));
+export const cancelJob = (id) => request('DELETE', projectUrl(`/jobs/${id}`));
+export const useAsScreenBg = (kind, mediaId) => request('PUT', projectUrl(`/screens/${kind}/media/${mediaId}`));
+export const deleteMedia = (id) => request('DELETE', projectUrl(`/media/${id}`));
+
 // Projet ouvert : nom, thème, exemples
 export const updateEvent = (patch) => request('PATCH', projectUrl(), patch);
 // Style du kit : le serveur remet les positions à zéro et garde les couleurs et polices choisies
@@ -585,6 +605,11 @@ export async function updateMe(patch) {
   if (session.user) session.user = { ...user, prefs: session.user.prefs };
   return user;
 }
+
+// Clés API du compte (Beta) : le serveur ne renvoie que la date et les 4 derniers caractères
+export const listAiKeys = () => request('GET', '/api/me/ai-keys');
+export const saveAiKey = (provider, key) => request('PUT', `/api/me/ai-keys/${provider}`, { key });
+export const deleteAiKey = (provider) => request('DELETE', `/api/me/ai-keys/${provider}`);
 
 // Organisations et membres
 export const listOrgs = () => request('GET', '/api/orgs');
@@ -749,6 +774,8 @@ function connectLive(publicKey, { flag = 'panel', onLost = loseProject, onRevoke
     'challenges:update': (l) => { live.challenges = l; },
     'audience:update': (l) => { live.audience = l; },
     'chat:update': (l) => { live.chat = l; },
+    'job:progress': (d) => { live.job = d.job; },
+    'ai:progress': (d) => { live.aiRun = d.run; },
   };
   let ws = null;
   let retry = null;

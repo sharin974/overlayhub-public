@@ -4,6 +4,8 @@ import { db } from '../db/index.js';
 import { HttpError } from '../errors.js';
 import { USERNAME_RE, USERNAME_RULE } from '../usernames.js';
 import { checkPasswordRules, hashPassword, verifyPassword } from '../passwords.js';
+import { config } from '../config.js';
+import { deleteKey, listKeys, saveKey } from '../ai/keys.js';
 import { meHandler, refuseInSolo, requireServerAdmin, requireUser, revokeOtherSessions, revokeSessions } from '../auth.js';
 
 const THEMES = ['system', 'day', 'night'];
@@ -118,12 +120,28 @@ async function updateUser(req) {
   return account(userById.get(id));
 }
 
+// Après requireUser : sans session, 401 comme les autres routes
+async function aiEnabled() {
+  if (!config.aiBeta) throw new HttpError(404, 'Fonction désactivée');
+}
+
 export async function userRoutes(app) {
   const logged = { preHandler: requireUser };
   const admin = { preHandler: requireServerAdmin };
 
   app.get('/api/me', logged, meHandler);
   app.patch('/api/me', logged, updateMe);
+
+  const ai = { preHandler: [requireUser, aiEnabled] };
+  app.get('/api/me/ai-keys', ai, async (req) => listKeys(req.user.id));
+  app.put('/api/me/ai-keys/:provider', ai, async (req) => {
+    saveKey(req.user.id, req.params.provider, req.body?.key);
+    return listKeys(req.user.id);
+  });
+  app.delete('/api/me/ai-keys/:provider', ai, async (req) => {
+    deleteKey(req.user.id, req.params.provider);
+    return listKeys(req.user.id);
+  });
 
   app.get('/api/admin/users', admin, async () => allUsers.all().map(account));
   app.post('/api/admin/users', admin, async (req) => {

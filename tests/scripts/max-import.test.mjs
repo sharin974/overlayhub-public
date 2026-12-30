@@ -11,7 +11,7 @@ const gitSh = 'C:/Program Files/Git/bin/sh.exe';
 const SH = process.platform === 'win32' && existsSync(gitSh) ? gitSh : 'sh';
 
 function sourcer(valeur) {
-  const env = { ...process.env, MAX_IMPORT_MB: valeur };
+  const env = { ...process.env, MAX_IMPORT_MB: valeur, MAX_VIDEO_SOURCE_MB: '2048' };
   // La valeur est relue par un processus enfant : elle doit rester exportée (envsubst)
   const r = spawnSync(SH, ['-c', `set -e; . ./nginx/19-max-import.envsh; sh -c 'echo "$MAX_IMPORT_MB"'`], { cwd: RACINE, env, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
@@ -28,6 +28,13 @@ test('MAX_IMPORT_MB invalide : 2048, et c\'est dit dans la sortie du conteneur',
 
 test('MAX_IMPORT_MB entier : gardé sans message', () => {
   assert.deepEqual(sourcer('4096'), { valeur: '4096', journal: '' });
+});
+
+test('MAX_VIDEO_SOURCE_MB invalide : même repli', () => {
+  const env = { ...process.env, MAX_IMPORT_MB: '2048', MAX_VIDEO_SOURCE_MB: '2G' };
+  const r = spawnSync(SH, ['-c', `set -e; . ./nginx/19-max-import.envsh; sh -c 'echo "$MAX_VIDEO_SOURCE_MB"'`], { cwd: RACINE, env, encoding: 'utf8' });
+  assert.equal(r.stdout.trim(), '2048', r.stderr);
+  assert.match(r.stderr, /MAX_VIDEO_SOURCE_MB invalide/);
 });
 
 test('image nginx : le script est copié, exécutable, dans /docker-entrypoint.d/', () => {
