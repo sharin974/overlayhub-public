@@ -7,6 +7,9 @@
 # -> passage à la version -> reconstruction -> attente du healthcheck de l'api -> nettoyage des
 # anciennes images seulement si tout va bien -> liste de ce qu'il reste à faire à la main.
 # Première mise à jour depuis une version d'avant décembre 2026 : voir le README.
+#
+# CONTRAT MOHD : mohd-maj (mohd-base, jamais mis à jour) lance « bash scripts/update.sh <tag> » (argument
+# unique, sans option) et lit backups/version-en-service.txt (hash du commit). Ne pas renommer ni déplacer.
 set -Eeuo pipefail
 # Une commande qui échoue dans $(…) arrête aussi le script (absent avant Bash 4.4, donc sur macOS :
 # dans une fonction appelée par $(…), prévoir un « || return 1 »)

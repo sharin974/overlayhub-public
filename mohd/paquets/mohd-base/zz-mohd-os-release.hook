@@ -1,0 +1,12 @@
+# « zz- » : après os-release.hook et cachyos-branding.hook (cachyos-hooks), dans l'ordre des noms
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+Target = cachyos-hooks
+
+[Action]
+Description = MOHD : nom du système
+When = PostTransaction
+Exec = /usr/bin/mohd-os-release

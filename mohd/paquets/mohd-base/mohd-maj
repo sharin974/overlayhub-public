@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# Mise à jour d'OverlayHub sur MOHD, et écran de connexion.
+#   mohd-maj on|off|etat   activer, couper ou afficher la mise à jour automatique
+#   mohd-maj fond          dernière version publiée, si elle diffère (mohd-maj-fond.service)
+#   mohd-maj ecran         réécrire l'écran de connexion
+#   mohd-maj nom           nom de la machine sur le réseau (sans « .local »)
+set -euo pipefail
+shopt -s inherit_errexit
+
+ICI="$(dirname "$(readlink -f "$0")")"   # avant le cd : mohd-bienvenue est à côté
+# cd plus bas : chemin absolu, relu après une mise à jour
+ETC="${MOHD_ETC:-/etc/mohd}"
+ISSUE="${MOHD_ISSUE:-/run/issue.d/mohd.issue}"
+DEPOT="${MOHD_DEPOT:-https://github.com/sharin974/overlayhub-public.git}"
+
+cd "${MOHD_OH:-/opt/overlayhub}"
+# shellcheck source=../../../scripts/lib-env.sh
+source scripts/lib-env.sh
+
+coupee() { [[ "$(cat "$ETC/maj-auto" 2> /dev/null || true)" == off ]]; }
+
+etat() {
+  if coupee; then echo "Mise à jour automatique : coupée (sudo mohd-maj on)"; else echo "Mise à jour automatique : activée (sudo mohd-maj off)"; fi
+}
+
+# Nom réellement publié en <nom>.local : Avahi le change (mohd-2…) si un autre « mohd » est déjà sur le
+# réseau, ce que « uname -n » ignore. Lu sur D-Bus (busctl, fourni par systemd) ; repli si Avahi est absent.
+nom_reseau() {
+  local n
+  n="$(busctl --timeout=5 call org.freedesktop.Avahi / org.freedesktop.Avahi.Server GetHostName 2> /dev/null)" || n=""
+  if [[ "$n" =~ ^s\ \"([A-Za-z0-9-]+)\"$ ]]; then echo "${BASH_REMATCH[1]}"; else uname -n; fi
+}
+
+# Jamais de mot de passe ici : seul ADMIN_USER est lu dans .env (le Wi-Fi MOHD est affiché par mohd-wifi)
+texte() {
+  local nom ips services user="" wifi
+  nom="$(nom_reseau)"
+  ips="$(ip -4 -o addr show scope global 2> /dev/null |
+    awk '$2 !~ /^(docker|br-|veth)/ { sub(/\/.*/, "", $4); printf "%s ", $4 }')" || ips=""
+  services="$(docker compose ps -a --format '{{.Service}} {{.State}}' 2> /dev/null | paste -d '|' - - - |
+    sed 's/|*$//; s/|/, /g; s/^/  /')" || services=""
+  [[ ! -f .env ]] || user="$(valeur_env ADMIN_USER)"
+  cat << FIN
+#   #   ###   #   #  ####
+## ##  #   #  #   #  #   #
+# # #  #   #  #####  #   #
+#   #  #   #  #   #  #   #
+#   #   ###   #   #  ####
+
+Machine  : ${nom}
+Adresse  : http://${nom}.local
+IP       : ${ips:-aucune (pas de réseau)}
+Services :
+${services:-  indisponibles}
+Panel    : identifiant ${user:-admin}
+$(etat)
+FIN
+  [[ ! -e "$ETC/compte-genere" ]] || echo "Mot de passe du panel : sudo mohd-bienvenue --premier"
+  if [[ -s "$ETC/maj-echec" ]]; then
+    echo "Mise à jour vers $(< "$ETC/maj-echec") ÉCHOUÉE. Détails et commandes de retour :"
+    echo "  journalctl -u mohd-maj-fond"
+  fi
+  # Contrat : « mohd-wifi etat » sort en 0 seulement si le point d'accès est actif, et dit quoi afficher
+  if command -v mohd-wifi > /dev/null && wifi="$(mohd-wifi etat 2> /dev/null)"; then
+    head -n 3 <<< "$wifi"
+  fi
+}
+
+ecran() {
+  local t
+  t="$(texte)"
+  mkdir -p "$(dirname "$ISSUE")"
+  # agetty interprète les « \x » des fichiers issue
+  printf '%s\n\n' "${t//\\//}" > "$ISSUE"
+  chmod 644 "$ISSUE"
+  agetty --reload 2> /dev/null || true
+}
+
+# Identifiants des conteneurs, arrêtés compris (la sauvegarde peut arrêter l'api sans la recréer)
+conteneurs() { docker compose ps -aq 2> /dev/null | sort || true; }
+
+# update.sh s'arrête après avoir changé de version : sans conteneur recréé (donc base non migrée), remettre
+# l'ancien code et les anciennes images, sinon le prochain démarrage mêlerait les deux versions
+mettre_a_jour() {
+  local tag="$1" commit avant image id images=()
+  commit="$(git rev-parse HEAD)"
+  avant="$(conteneurs)"
+  while IFS= read -r image; do
+    id="$(docker image inspect -f '{{.Id}}' "$image" 2> /dev/null)" && images+=("$id $image")
+  done < <(docker compose config --images 2> /dev/null || true)
+  if bash scripts/update.sh "$tag"; then
+    rm -f "$ETC/maj-echec"
+    return 0
+  fi
+  echo "La mise à jour vers ${tag} a échoué : voir ci-dessus. Elle ne sera pas retentée." >&2
+  # Sans « || », un disque plein arrêterait le script avant le retour en arrière
+  echo "$tag" > "$ETC/maj-echec" || echo "ERREUR : échec de mise à jour non mémorisé" >&2
+  # Conteneurs recréés : la nouvelle version tourne, les consignes de retour d'update.sh s'appliquent
+  [[ "$(conteneurs)" == "$avant" ]] || return 0
+  git checkout --quiet --detach "$commit" || { echo "ERREUR : retour au commit ${commit} impossible" >&2; return 0; }
+  for image in ${images[@]+"${images[@]}"}; do
+    docker tag "${image%% *}" "${image#* }" || echo "ERREUR : image ${image#* } non rétablie" >&2
+  done
+  docker compose up -d --no-build --pull never || echo "ERREUR : conteneurs non relancés" >&2
+}
+
+fond() {
+  local sorties tag commit service
+  if coupee; then echo "Mise à jour automatique coupée."; return 0; fi
+  [[ "$DEPOT" == https://* ]] || { echo "ERREUR : MOHD_DEPOT doit commencer par https://." >&2; return 1; }
+  [[ -f .env ]] || return 0
+  if ! sorties="$(GIT_TERMINAL_PROMPT=0 timeout 15 git ls-remote --tags "$DEPOT")"; then
+    echo "Mise à jour : dépôt injoignable (hors ligne ?), version en service conservée."
+    return 0
+  fi
+  # Dernier tag vX.Y.Z et son commit (ligne ^{} d'un tag annoté)
+  read -r tag commit < <(awk '$2 ~ /^refs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+(\^\{\})?$/ {
+      t = substr($2, 11); pele = sub(/\^\{\}$/, "", t); if (pele || !(t in c)) c[t] = $1 }
+    END { for (t in c) print t, c[t] }' <<< "$sorties" | sort -V | tail -n 1) || true
+  [[ -n "${tag:-}" ]] || { echo "Mise à jour : aucune version publiée."; return 0; }
+  service="$(cat backups/version-en-service.txt 2> /dev/null || git rev-parse --short HEAD)"
+  service="${service%%[[:space:]]*}"
+  [[ -z "$service" || "$commit" != "$service"* ]] || { echo "Mise à jour : ${tag} déjà en service."; return 0; }
+  if [[ "$(cat "$ETC/maj-echec" 2> /dev/null || true)" == "$tag" ]]; then
+    echo "Mise à jour : ${tag} a déjà échoué, en attente d'une version plus récente (ou supprimer ${ETC}/maj-echec)."
+    return 0
+  fi
+  echo "Mise à jour vers ${tag}…"
+  mettre_a_jour "$tag"
+  ecran
+  # Page Bienvenue réécrite pour annoncer un échec
+  [[ ! -s "$ETC/maj-echec" ]] || "$ICI/mohd-bienvenue" > /dev/null || echo "ERREUR : page Bienvenue non réécrite" >&2
+}
+
+case "${1:-etat}" in
+  on | off)
+    if ! { mkdir -p "$ETC" && echo "$1" > "$ETC/maj-auto"; } 2> /dev/null; then
+      echo "Droits insuffisants : lancez « sudo mohd-maj $1 »." >&2
+      exit 1
+    fi
+    ecran
+    etat
+    ;;
+  etat) etat ;;
+  fond) fond ;;
+  ecran) ecran ;;
+  nom) nom_reseau ;;
+  *) echo "Usage : mohd-maj on|off|etat" >&2; exit 1 ;;
+esac

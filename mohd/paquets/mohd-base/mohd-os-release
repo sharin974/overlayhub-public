@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Nom MOHD dans os-release, reposé après les hooks CachyOS qui le réécrivent. ID inchangé (outils CachyOS).
+set -euo pipefail
+sed -i --follow-symlinks -e 's/^NAME=.*/NAME="MOHD"/' -e 's/^PRETTY_NAME=.*/PRETTY_NAME="MOHD (basée sur CachyOS)"/' \
+  "${MOHD_OS_RELEASE:-/etc/os-release}"

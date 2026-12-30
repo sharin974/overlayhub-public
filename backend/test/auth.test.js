@@ -177,3 +177,15 @@ test('TRUST_PROXY=2 : le blocage compte l\'adresse du client transmise par les p
   // Même proxy, autre client : pas bloqué
   assert.equal((await login('admin', ADMIN_PASSWORD, '10.0.0.3', via('203.0.113.10'))).statusCode, 200);
 });
+
+test('GET /api/me : live seulement si OVERLAYHUB_LIVE', async () => {
+  const { config } = await import('../src/config.js');
+  const t = await token('10.0.0.90');
+  assert.equal('live' in (await me(t)).json(), false);
+  config.live = true;
+  try {
+    assert.equal((await me(t)).json().live, true);
+  } finally {
+    config.live = false;
+  }
+});

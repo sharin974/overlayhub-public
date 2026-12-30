@@ -1,0 +1,13 @@
+pkgname=mohd-ndi-discovery
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MOHD : NDI Discovery Server (NDI SDK à télécharger soi-même)"
+arch=('any')
+url='https://github.com/sharin974/overlayhub-public'
+license=('AGPL-3.0-or-later')
+install=mohd-ndi-discovery.install
+
+package() {
+  install -Dm755 "$startdir/mohd-ndi" "$pkgdir/usr/bin/mohd-ndi"
+  install -Dm644 "$startdir/mohd-ndi-discovery.service" "$pkgdir/usr/lib/systemd/system/mohd-ndi-discovery.service"
+}

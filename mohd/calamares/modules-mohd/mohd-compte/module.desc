@@ -1,0 +1,7 @@
+# MOHD : compte du panel OverlayHub = compte saisi à l'étape « Utilisateurs » (après `users` dans `exec`).
+---
+type: "job"
+name: "mohd-compte"
+interface: "python"
+script: "main.py"
+noconfig: true

@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Étapes MOHD de l'installateur, sur la cible montée (lancées hors chroot par shellprocess) :
+#   mohd-cible depot <racine>   copier le dépôt local du live et le déclarer dans <racine>/etc/pacman.conf
+#   mohd-cible fin <racine>     retirer OBS Studio s'il n'y a aucun bureau, firewalld si ufw est là,
+#                               systemd-timesyncd si chrony est là, puis le dépôt local
+set -euo pipefail
+
+DEPOT="${MOHD_DEPOT_LIVE:-/opt/mohd-repo}"
+action="${1:-}" racine="${2:-}"
+if [[ "$action" != depot && "$action" != fin ]] || [[ ! -d "$racine" || "$(cd "$racine" && pwd -P)" == / ]]; then
+  echo "usage : mohd-cible depot|fin <racine de la cible>" >&2
+  exit 2
+fi
+conf="$racine/etc/pacman.conf"
+installe() { pacman --sysroot "$racine" -Q "$1" > /dev/null 2>&1; }
+
+if [[ "$action" == depot ]]; then
+  if [[ ! -d "$DEPOT" ]]; then
+    echo "ERREUR : dépôt MOHD absent du live (${DEPOT}) : paquets MOHD impossibles à installer." >&2
+    exit 1
+  fi
+  mkdir -p "$racine/opt"
+  rm -rf "$racine/opt/mohd-repo"
+  cp -r "$DEPOT" "$racine/opt/mohd-repo"
+  chmod -R a+rX "$racine/opt/mohd-repo"   # pacman télécharge en utilisateur alpm
+  # [mohd] avant le premier dépôt : ses paquets passent devant ceux de CachyOS et d'Arch
+  if ! grep -qx '\[mohd\]' "$conf"; then
+    awk '!fait && /^\[/ && !/^\[options\]/ { print "[mohd]\nSigLevel = Optional TrustAll\nServer = file:///opt/mohd-repo\n"; fait = 1 } { print }' \
+      "$conf" > "$conf.mohd"
+    mv "$conf.mohd" "$conf"
+  fi
+  exit 0
+fi
+
+# Sans session graphique sur la cible (« Aucun bureau » et aucun bureau coché à la main), OBS n'a rien à faire
+if ! compgen -G "$racine/usr/share/xsessions/*.desktop" > /dev/null &&
+  ! compgen -G "$racine/usr/share/wayland-sessions/*.desktop" > /dev/null &&
+  installe obs-studio; then
+  echo "Aucun bureau installé : OBS Studio est retiré."
+  pacman --sysroot "$racine" -Rns --noconfirm obs-studio || echo "ATTENTION : OBS Studio n'a pas pu être retiré." >&2
+fi
+# Après services-systemd (qui les active) : un seul pare-feu (ufw, réglé par mohd-parefeu), une seule heure (chrony)
+desactiver() {
+  systemctl --root="$racine" disable "$1" > /dev/null 2>&1 || echo "ATTENTION : $1 n'a pas pu être désactivé." >&2
+}
+if installe ufw && installe firewalld; then desactiver firewalld.service; fi
+if installe chrony; then desactiver systemd-timesyncd.service; fi
+# Couleurs et titre MOHD du chargeur Limine : réglages globaux, donc avant la première entrée
+theme="$racine/usr/share/mohd/limine.conf" limine="$racine/boot/limine.conf"
+if [[ -f "$theme" && -f "$limine" ]] && ! grep -q '^interface_branding: MOHD' "$limine"; then
+  cat "$theme" "$limine" > "$limine.mohd" && mv "$limine.mohd" "$limine" ||
+    echo "ATTENTION : habillage de Limine non appliqué." >&2
+fi
+# Dépôt local retiré : il ne serait plus jamais mis à jour
+awk '/^\[mohd\]$/ { saute = 1; next } /^\[/ { saute = 0 } !saute' "$conf" > "$conf.mohd"
+mv "$conf.mohd" "$conf"
+rm -rf "$racine/opt/mohd-repo"

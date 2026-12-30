@@ -1,0 +1,9 @@
+post_install() {
+  # Règles posées au démarrage par le service (pas de pare-feu dans le chroot d'installation)
+  systemctl enable ufw.service mohd-parefeu.service
+}
+
+# ufw reste activé : le retirer exposerait la machine
+pre_remove() {
+  systemctl disable --now mohd-parefeu.service || true
+}

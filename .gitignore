@@ -38,3 +38,9 @@ Thumbs.db
 
 # Maquettes et suivi superpowers
 .superpowers/
+
+# Python (module mohd-compte de l'installateur)
+__pycache__/
+
+# ISO MOHD fabriquées (mohd/fabriquer-iso.sh)
+mohd/sortie/

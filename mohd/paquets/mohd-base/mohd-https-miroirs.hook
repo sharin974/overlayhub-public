@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = etc/pacman.d/*mirrorlist*
+
+[Action]
+Description = MOHD : miroirs en https:// seulement
+When = PostTransaction
+Exec = /usr/bin/mohd-https-miroirs

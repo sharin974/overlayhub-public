@@ -1,0 +1,13 @@
+[Unit]
+Description=MOHD : pare-feu (réseau local seulement)
+Wants=docker.service
+After=docker.service ufw.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/mohd-parefeu appliquer
+
+[Install]
+WantedBy=multi-user.target

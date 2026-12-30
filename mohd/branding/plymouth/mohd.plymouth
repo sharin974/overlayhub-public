@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=MOHD
+Description=MOHD : logo sur fond bleu nuit
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/mohd
+ScriptFile=/usr/share/plymouth/themes/mohd/mohd.script

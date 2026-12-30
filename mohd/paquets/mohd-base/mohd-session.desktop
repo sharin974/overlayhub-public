@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Bienvenue sur MOHD
+Exec=/usr/bin/mohd-bienvenue --session
+Terminal=false
+X-KDE-autostart-phase=2

@@ -1,0 +1,12 @@
+pkgname=mohd-companion
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MOHD : Bitfocus Companion (Stream Deck)"
+arch=('any')
+url='https://github.com/sharin974/overlayhub-public'
+license=('AGPL-3.0-or-later')
+depends=('mohd-base')
+
+package() {
+  install -Dm644 /dev/null "$pkgdir/etc/mohd/composants.d/companion"
+}

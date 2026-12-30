@@ -1,0 +1,14 @@
+pkgname=mohd-heure
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MOHD : serveur de temps du réseau local, même sans Internet"
+arch=('any')
+url='https://github.com/sharin974/overlayhub-public'
+license=('AGPL-3.0-or-later')
+depends=('chrony')
+install=mohd-heure.install
+backup=('etc/mohd/chrony.conf')
+
+package() {
+  install -Dm644 "$startdir/chrony.conf" "$pkgdir/etc/mohd/chrony.conf"
+}

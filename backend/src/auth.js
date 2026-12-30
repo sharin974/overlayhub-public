@@ -79,12 +79,14 @@ export async function logoutHandler(req) {
 // Réponse de /api/me (après requireUser). En solo, elle porte edition: 'solo' pour que le panel masque
 // ce qui ne s'applique pas (absent = complet) ; PATCH aussi, le panel remplaçant son compte par la réponse.
 // aiBeta: true (AI_BETA) fait apparaître l'onglet Beta des projets.
+// live: true (OVERLAYHUB_LIVE) affiche le bandeau de session d'essai.
 export async function meHandler(req) {
   const user = publicUser(findById.get(req.user.id));
   return {
     ...user,
     ...(config.edition === 'solo' && { edition: config.edition }),
     ...(config.aiBeta && { aiBeta: true }),
+    ...(config.live && { live: true }),
   };
 }
 

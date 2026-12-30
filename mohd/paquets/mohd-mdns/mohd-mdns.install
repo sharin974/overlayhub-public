@@ -1,0 +1,14 @@
+post_install() {
+  local f="${MOHD_NSSWITCH:-/etc/nsswitch.conf}"
+  # Avant resolve / dns, sauf si mDNS y est déjà
+  sed -i '/^hosts:/ { /mdns/! s/\(resolve\|dns\)/mdns_minimal [NOTFOUND=return] &/ }' "$f"
+  systemctl enable avahi-daemon.service
+}
+
+post_remove() {
+  sed -i '/^hosts:/ s/mdns_minimal \[NOTFOUND=return\] //' "${MOHD_NSSWITCH:-/etc/nsswitch.conf}"
+}
+
+pre_remove() {
+  systemctl disable --now avahi-daemon.service || true
+}

@@ -1,0 +1,191 @@
+#!/usr/bin/env bash
+# Page Bienvenue de MOHD, autonome (CSS, polices et logo intégrés).
+#   mohd-bienvenue            page sans mot de passe (écrite au démarrage par mohd-demarrage)
+#   mohd-bienvenue --live     session d'essai : avec le mot de passe généré
+#   mohd-bienvenue --premier  machine installée, compte non repris : mot de passe affiché une seule fois
+#   mohd-bienvenue --session  ouvrir la page à l'ouverture de session (autostart du bureau)
+set -euo pipefail
+shopt -s inherit_errexit nullglob
+export LC_ALL=C.UTF-8
+
+ETC="${MOHD_ETC:-/etc/mohd}"
+RUN="${MOHD_RUN:-/run/mohd}"
+POLICES="${MOHD_POLICES:-/usr/share/fonts/mohd}"
+SHARE="${MOHD_SHARE:-/usr/share/mohd}"
+FOND="${MOHD_FOND:-/usr/share/backgrounds/mohd/fond-ecran.svg}"
+moi="$(readlink -f "$0")"
+
+ouvrir() {
+  local url
+  if command -v firefox > /dev/null; then
+    firefox "$@" > /dev/null 2>&1 &
+  else
+    for url; do xdg-open "$url" > /dev/null 2>&1 & done
+  fi
+}
+
+session() {
+  local marque="${XDG_CONFIG_HOME:-$HOME/.config}/mohd/bienvenue-vue" page="$RUN/bienvenue.html" i premier=0
+  # Premier démarrage : les images Docker se chargent avant que la page existe. Ce n'est qu'alors que
+  # mohd-demarrage a dit si le mot de passe a été généré (témoin compte-genere).
+  for ((i = 0; i < ${MOHD_ATTENTE:-900}; i++)); do
+    [[ ! -f "$page" ]] || break
+    sleep 1
+  done
+  if [[ ! -d "${MOHD_ARCHISO:-/run/archiso}" ]]; then
+    [[ ! -e "$ETC/compte-genere" ]] || premier=1
+    # Installée : une seule fois par utilisateur, sauf tant qu'un mot de passe généré reste à montrer
+    if ((!premier)) && [[ -e "$marque" ]]; then return 0; fi
+  fi
+  if [[ ! -e "$marque" ]] && command -v plasma-apply-wallpaperimage > /dev/null; then
+    plasma-apply-wallpaperimage "$FOND" > /dev/null 2>&1 || true
+  fi
+  # Demande d'authentification refusée : la page ordinaire s'ouvre, le mot de passe sera reproposé
+  if ((premier)) && pkexec "$moi" --premier; then
+    page="$RUN/premier.html"
+  fi
+  if [[ -f "$page" ]]; then ouvrir "file://$page" http://localhost; else ouvrir http://localhost; fi
+  mkdir -p "$(dirname "$marque")"
+  : > "$marque"
+}
+
+option="${1:-}"
+case "$option" in
+  --session) session; exit 0 ;;
+  '' | --live | --premier) ;;
+  *) echo "Usage : mohd-bienvenue [--live|--premier|--session]" >&2; exit 1 ;;
+esac
+
+cd "${MOHD_OH:-/opt/overlayhub}"
+# shellcheck source=../../../scripts/lib-env.sh
+source scripts/lib-env.sh
+[[ -r .env ]] || { echo "Droits insuffisants ou OverlayHub jamais démarré : lancez « sudo mohd-bienvenue ${option} »." >&2; exit 1; }
+
+# Valeur de .env sans ses apostrophes (ADMIN_PASSWORD saisi à l'installation)
+lire() {
+  local v
+  v="$(valeur_env "$1")"
+  if [[ "$v" == \'*\' ]]; then v="${v:1:${#v}-2}"; fi
+  printf '%s' "$v"
+}
+
+# « & » entre guillemets : sinon bash 5.2 le remplace par le texte trouvé
+html() {
+  local s="$1"
+  s="${s//&/"&amp;"}"
+  s="${s//</"&lt;"}"
+  s="${s//>/"&gt;"}"
+  s="${s//\"/"&quot;"}"
+  printf '%s' "$s"
+}
+
+donnee() { base64 < "$1" | tr -d '\n'; }
+
+police() {
+  [[ -f "$POLICES/$3" ]] || return 0
+  printf "@font-face{font-family:'%s';font-weight:%s;src:url(data:font/ttf;base64,%s)}\n" "$1" "$2" "$(donnee "$POLICES/$3")"
+}
+
+live=0 montrer=0
+if [[ "$option" == --live ]]; then
+  # Jamais le mot de passe hors session d'essai
+  if [[ "$(lire OVERLAYHUB_LIVE)" == true ]]; then
+    live=1 montrer=1
+  else
+    echo "Cette machine n'est pas en session d'essai : mot de passe non affiché." >&2
+  fi
+elif [[ "$option" == --premier && -e "$ETC/compte-genere" ]]; then
+  montrer=1
+fi
+
+page() {
+  local nom ip ips utilisateur services service etat mdp
+  nom="$(html "$("$(dirname "$moi")/mohd-maj" nom)")"
+  ips="$(ip -4 -o addr show scope global 2> /dev/null |
+    awk '$2 !~ /^(docker|br-|veth)/ { sub(/\/.*/, "", $4); print $4 }')" || ips=""
+  utilisateur="$(lire ADMIN_USER)"
+  services="$(docker compose ps -a --format '{{.Service}} {{.State}}' 2> /dev/null)" || services=""
+
+  cat << FIN
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bienvenue sur MOHD</title>
+<style>
+$(police Poppins 600 Poppins-SemiBold.ttf)
+$(police 'Open Sans' 400 OpenSans-Regular.ttf)
+$(police 'Open Sans' 600 OpenSans-SemiBold.ttf)
+body{margin:0;background:#030030;color:#fff;font:16px/1.6 'Open Sans',sans-serif}
+main{max-width:42rem;margin:0 auto;padding:2rem 1rem}
+h1,h2{font-family:Poppins,sans-serif;font-weight:600}
+h2{border-bottom:2px solid #ec2443;padding-bottom:.25rem}
+img{width:14rem;max-width:100%}
+a{color:#fff;text-decoration-color:#ec2443}
+a:hover{color:#ec5d73}
+code{font-size:1.2em;user-select:all;overflow-wrap:anywhere}
+.alerte{border:2px solid #ec2443;border-radius:.5rem;padding:0 1rem}
+</style>
+</head>
+<body>
+<main>
+FIN
+  [[ ! -f "$SHARE/logo-myc.png" ]] || printf '<img alt="MYC" src="data:image/png;base64,%s">\n' "$(donnee "$SHARE/logo-myc.png")"
+  echo '<h1>Bienvenue sur MOHD</h1>'
+  [[ ! -s "$ETC/maj-echec" ]] ||
+    echo "<p class=\"alerte\" role=\"alert\">Mise à jour vers $(html "$(< "$ETC/maj-echec")") échouée. Détails et commandes de retour : <code>journalctl -u mohd-maj-fond</code></p>"
+  ((!live)) || echo '<p class="alerte" role="alert">Session d'\''essai : tout disparaît à l'\''extinction. Pensez à Exporter vos projets.</p>'
+  echo '<h2>Ouvrir le panel</h2>'
+  echo '<p>Sur cette machine : <a href="http://localhost">http://localhost</a></p>'
+  echo "<p>Depuis le réseau local : <a href=\"http://${nom}.local\">http://${nom}.local</a></p>"
+  for ip in $ips; do echo "<p>Ou par l'adresse IP : <a href=\"http://${ip}\">http://${ip}</a></p>"; done
+  [[ -n "$ips" ]] || echo "<p>Pas de réseau pour le moment.</p>"
+  echo '<h2>Compte du panel</h2>'
+  echo "<p>Identifiant : <code>$(html "${utilisateur:-admin}")</code></p>"
+  if ((montrer)); then
+    mdp="$(html "$(lire ADMIN_PASSWORD)")"
+    echo "<p>Mot de passe généré : <code>${mdp}</code></p>"
+    ((live)) || echo '<p class="alerte" role="alert">Notez-le maintenant : il ne sera plus affiché.</p>'
+  elif [[ "$option" == --premier ]]; then
+    echo '<p>Mot de passe : celui choisi à l'\''installation, ou celui déjà affiché.</p>'
+  else
+    echo '<p>Mot de passe : celui choisi à l'\''installation.</p>'
+  fi
+  ((!live)) || echo '<h2>Installer</h2><p>Pour garder MOHD sur ce PC, double-cliquez sur « Installer MOHD » sur le bureau.</p>'
+  echo '<h2>Services</h2>'
+  if [[ -n "$services" ]]; then
+    echo '<ul>'
+    while read -r service etat; do
+      if [[ "$etat" == running ]]; then etat="en service"; else etat="arrêté (${etat})"; fi
+      echo "<li>$(html "$service") : $(html "$etat")</li>"
+    done <<< "$services"
+    echo '</ul>'
+  else
+    echo '<p>État indisponible.</p>'
+  fi
+  printf '</main>\n</body>\n</html>\n'
+}
+
+sortie="$RUN/bienvenue.html"
+[[ "$option" != --premier ]] || sortie="$RUN/premier.html"
+umask 022
+mkdir -p "$RUN"
+umask 077
+page > "$sortie.tmp"
+if [[ "$option" == --premier ]]; then
+  # Lisible par le seul utilisateur qui l'a demandée (pkexec)
+  [[ -z "${PKEXEC_UID:-}" ]] || chown "$PKEXEC_UID" "$sortie.tmp"
+else
+  chmod 644 "$sortie.tmp"
+fi
+mv "$sortie.tmp" "$sortie"
+
+if [[ "$option" == --premier ]] && ((montrer)); then
+  # Machine sans bureau : la page ne serait pas lue
+  [[ ! -t 1 ]] || echo "Identifiant : $(lire ADMIN_USER)   Mot de passe (affiché une seule fois) : $(lire ADMIN_PASSWORD)"
+  mv "$ETC/compte-genere" "$ETC/compte-affiche"
+  # L'écran de connexion ne renvoie plus vers cette commande
+  "$(dirname "$moi")/mohd-maj" ecran || echo "ERREUR : écran de connexion non réécrit" >&2
+fi
+echo "Page : ${sortie}"

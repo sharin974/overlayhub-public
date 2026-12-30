@@ -1,0 +1,40 @@
+# Fond #030030, logo centré, barre de progression #ec2443, saisie du mot de passe de chiffrement.
+Window.SetBackgroundTopColor(0.012, 0, 0.188);
+Window.SetBackgroundBottomColor(0.012, 0, 0.188);
+
+largeur = Window.GetWidth();
+hauteur = Window.GetHeight();
+
+logo.image = Image("logo.png").Scale(400, 173);
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(largeur / 2 - 200);
+logo.sprite.SetY(hauteur / 2 - 130);
+
+barre.sprite = Sprite();
+barre.sprite.SetX(largeur / 2 - 150);
+barre.sprite.SetY(hauteur / 2 + 90);
+fun progression(duree, part) {
+  barre.sprite.SetImage(Image.Text("________________________________", 0.93, 0.14, 0.26).Scale(1 + Math.Int(300 * part), 16));
+}
+Plymouth.SetBootProgressFunction(progression);
+
+invite.sprite = Sprite();
+saisie.sprite = Sprite();
+fun texte(sprite, contenu, y) {
+  image = Image.Text(contenu, 1, 1, 1);
+  sprite.SetImage(image);
+  sprite.SetX(largeur / 2 - image.GetWidth() / 2);
+  sprite.SetY(y);
+}
+fun mot_de_passe(question, nombre) {
+  etoiles = "";
+  for (i = 0; i < nombre; i++) etoiles += "*";
+  texte(invite.sprite, question, hauteur / 2 + 130);
+  texte(saisie.sprite, etoiles, hauteur / 2 + 160);
+}
+Plymouth.SetDisplayPasswordFunction(mot_de_passe);
+fun normal() {
+  invite.sprite.SetImage(Image.Text("", 1, 1, 1));
+  saisie.sprite.SetImage(Image.Text("", 1, 1, 1));
+}
+Plymouth.SetDisplayNormalFunction(normal);

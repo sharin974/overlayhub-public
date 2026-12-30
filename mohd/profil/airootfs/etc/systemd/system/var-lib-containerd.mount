@@ -1,0 +1,10 @@
+# Données de containerd en mémoire (session d'essai)
+[Unit]
+Description=tmpfs pour /var/lib/containerd
+
+[Mount]
+What=tmpfs
+Where=/var/lib/containerd
+Type=tmpfs
+# shortcut: plafond de 75 % de la RAM ; à revoir si les images grossissent
+Options=size=75%,mode=0710

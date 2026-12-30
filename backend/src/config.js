@@ -42,6 +42,8 @@ export function loadConfig(env) {
     edition: editionOf(env.OVERLAYHUB_MODE),
     // Fonctions IA en Beta : affichées seulement si AI_BETA=true
     aiBeta: env.AI_BETA === 'true',
+    // Session d'essai (données effacées à l'extinction) : le panel affiche un bandeau
+    live: env.OVERLAYHUB_LIVE === 'true',
     // Chiffre les clés API des membres : 64 caractères hexadécimaux, sinon considéré absent
     aiSecret: /^[0-9a-f]{64}$/i.test(env.AI_SECRET ?? '') ? Buffer.from(env.AI_SECRET, 'hex') : null,
     magnificVideoModel: env.MAGNIFIC_VIDEO_MODEL || 'kling-o1-std',

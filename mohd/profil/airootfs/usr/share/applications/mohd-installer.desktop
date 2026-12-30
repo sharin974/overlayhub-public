@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Installer MOHD
+Exec=/usr/local/bin/calamares-online.sh
+Icon=system-software-install
+Terminal=false
+Categories=System;

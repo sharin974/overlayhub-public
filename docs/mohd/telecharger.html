@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Télécharger — MOHD</title>
+<link rel="stylesheet" href="mohd.css">
+</head>
+<body>
+<a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+<header class="entete">
+  <a href="index.html"><img src="logo-myc.png" width="200" height="87" alt="Make Your Clutch, accueil MOHD"></a>
+  <nav aria-label="Pages du site">
+    <ul>
+      <li><a href="index.html">Présentation</a></li>
+      <li><a href="telecharger.html" aria-current="page">Télécharger</a></li>
+      <li><a href="installer.html">Installer</a></li>
+      <li><a href="composants.html">Composants</a></li>
+      <li><a href="https://mohd.makeyourclutch.re/guide/">Manuel d'utilisation</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="contenu">
+  <h1>Télécharger</h1>
+  <p class="chapeau">L'image MOHD est un fichier ISO à copier sur une clé USB ; sa taille est celle affichée par le miroir au téléchargement.</p>
+  <p class="alerte">Dans la session d'essai lancée depuis la clé, <strong>tout ce qui est fait dans la session d'essai disparaît à l'extinction ; pensez à Exporter votre projet</strong> et à enregistrer le fichier <code>.ohub</code> ailleurs que sur ce PC ou sur une autre clé.</p>
+
+  <h2>Miroirs de téléchargement</h2>
+  <p class="alerte" id="lien-a-definir"><strong>Liens à définir :</strong> les adresses et les sommes ci-dessous ne sont pas encore en ligne. Elles seront renseignées à la publication de l'image.</p>
+  <div class="tableau">
+  <table>
+    <tr><th scope="col">Miroir</th><th scope="col">Lien</th><th scope="col">Fichier</th><th scope="col">Somme SHA-256</th></tr>
+    <tr>
+      <th scope="row">Serveur web de l'association</th>
+      <td><a href="#lien-a-definir">Télécharger (lien à définir)</a></td>
+      <td><code>mohd-AAAA.MM.JJ-vX.Y.Z.iso</code></td>
+      <td><code>somme à définir</code></td>
+    </tr>
+    <tr>
+      <th scope="row">Drive de l'association</th>
+      <td><a href="#lien-a-definir">Télécharger (lien à définir)</a></td>
+      <td><code>mohd-AAAA.MM.JJ-vX.Y.Z.iso</code></td>
+      <td><code>somme à définir</code></td>
+    </tr>
+  </table>
+  </div>
+
+  <h2>Vérifier le fichier</h2>
+  <p>Calculez la somme SHA-256 du fichier téléchargé et comparez-la à celle du tableau. Si elles diffèrent, ne l'utilisez pas : téléchargez-le à nouveau.</p>
+  <p>Windows (PowerShell) :</p>
+  <pre><code>Get-FileHash .\mohd-AAAA.MM.JJ-vX.Y.Z.iso -Algorithm SHA256</code></pre>
+  <p>Linux :</p>
+  <pre><code>sha256sum mohd-AAAA.MM.JJ-vX.Y.Z.iso</code></pre>
+  <p>macOS :</p>
+  <pre><code>shasum -a 256 mohd-AAAA.MM.JJ-vX.Y.Z.iso</code></pre>
+  <p>Ensuite : <a href="installer.html">préparer la clé et installer</a>.</p>
+</main>
+
+<footer class="pied">
+  <p>MOHD (Myc Overlay Hub Distro), basée sur CachyOS, pour l'association Make Your Clutch. OverlayHub est un logiciel libre sous licence AGPL-3.0.</p>
+</footer>
+</body>
+</html>

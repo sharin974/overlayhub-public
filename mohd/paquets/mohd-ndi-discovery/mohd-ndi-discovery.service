@@ -1,0 +1,15 @@
+[Unit]
+Description=MOHD : NDI Discovery Server
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/opt/ndi/ndi-discovery-server
+
+[Service]
+Environment=LD_LIBRARY_PATH=/opt/ndi/lib
+ExecStart=/opt/ndi/ndi-discovery-server
+DynamicUser=yes
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+pkgname=mohd-debit
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MOHD : tests de débit (iperf3 local, speedtest-cli --secure vers Internet)"
+arch=('any')
+url='https://github.com/sharin974/overlayhub-public'
+license=('AGPL-3.0-or-later')
+depends=('iperf3' 'speedtest-cli')
+install=mohd-debit.install
+
+package() {
+  install -dm755 "$pkgdir"
+}

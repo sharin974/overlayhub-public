@@ -1,0 +1,13 @@
+pkgname=mohd-mode-solo
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MOHD : mode solo d'OverlayHub"
+arch=('any')
+url='https://github.com/sharin974/overlayhub-public'
+license=('AGPL-3.0-or-later')
+conflicts=('mohd-mode-association')
+
+package() {
+  install -dm755 "$pkgdir/etc/mohd"
+  echo solo > "$pkgdir/etc/mohd/mode"
+}

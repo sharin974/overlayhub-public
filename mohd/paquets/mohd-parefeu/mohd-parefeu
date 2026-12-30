@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Pare-feu MOHD : réseau local seulement. ufw ne filtre pas les ports publiés par Docker : chaîne DOCKER-USER.
+#   mohd-parefeu regles      afficher les règles de DOCKER-USER
+#   mohd-parefeu appliquer   les poser et ouvrir dans ufw SSH et les ports des composants installés
+set -euo pipefail
+
+ETC="${MOHD_ETC:-/etc/mohd}"
+NDI="${MOHD_NDI:-/opt/ndi}"
+PRIVES=(10.0.0.0/8 172.16.0.0/12 192.168.0.0/16)
+
+# RETURN = accepté, Docker garde ensuite son isolation entre réseaux.
+# DNAT = destiné à un port publié (le trafic sortant des conteneurs n'est pas touché).
+REGLES=("-m conntrack --ctstate RELATED,ESTABLISHED -j RETURN")
+for r in "${PRIVES[@]}"; do REGLES+=("-s $r -j RETURN"); done
+# Écrites comme « iptables -S » les rend, pour reconnaître une chaîne déjà en place
+REGLES+=("-m conntrack --ctstate DNAT -j REJECT --reject-with icmp-port-unreachable")
+
+# ouvrir tcp|udp port… : depuis le réseau local seulement (IPv6 : adresses locales, pour <nom>.local)
+ouvrir() {
+  local proto="$1" port source
+  shift
+  for port; do
+    for source in "${PRIVES[@]}" fc00::/7 fe80::/10; do
+      ufw allow from "$source" to any port "$port" proto "$proto"
+    done
+  done
+}
+
+poser_regles() {
+  local i r voulu actuel
+  iptables -w -N DOCKER-USER 2> /dev/null || true
+  voulu="$(printf -- '-A DOCKER-USER %s\n' "${REGLES[@]}")"
+  actuel="$(iptables -w -S DOCKER-USER | awk -v n="${#REGLES[@]}" '/^-A/ && ++i <= n')"
+  [[ "$actuel" != "$voulu" ]] || return 0
+  # Copies retirées (REJECT en premier), puis posées en tête dans l'ordre, avant le RETURN que Docker peut
+  # y mettre : REJECT n'est jamais au-dessus des acceptations
+  for ((i = ${#REGLES[@]} - 1; i >= 0; i--)); do
+    read -ra r <<< "${REGLES[i]}"
+    while iptables -w -D DOCKER-USER "${r[@]}" 2> /dev/null; do :; done
+  done
+  for ((i = 0; i < ${#REGLES[@]}; i++)); do
+    read -ra r <<< "${REGLES[i]}"
+    iptables -w -I DOCKER-USER "$((i + 1))" "${r[@]}"
+  done
+}
+
+appliquer() {
+  poser_regles
+
+  # shortcut: ports par défaut ; un port changé dans .env reste filtré par DOCKER-USER, à ajouter à ufw
+  # seulement pour l'IPv6
+  ufw default deny incoming
+  ufw default allow outgoing
+  ouvrir tcp 22 80 8888 1935 8554
+  ouvrir udp 8890
+  [[ ! -e "$ETC/composants.d/companion" ]] || ouvrir tcp 8000 16622
+  [[ ! -e "$ETC/composants.d/ontime" ]] || ouvrir tcp 4001
+  [[ ! -e "$ETC/chrony.conf" ]] || ouvrir udp 123
+  [[ ! -e "$NDI/ndi-discovery-server" ]] || ouvrir tcp 5959
+  if command -v iperf3 > /dev/null; then
+    ouvrir tcp 5201
+    ouvrir udp 5201
+  fi
+  if command -v mohd-wifi > /dev/null; then
+    ufw allow 67/udp # DHCP du point d'accès : la demande n'a pas encore d'adresse
+    ouvrir udp 53
+    ouvrir tcp 53
+  fi
+  ufw --force enable
+}
+
+case "${1:-}" in
+  regles) printf -- '-A DOCKER-USER %s\n' "${REGLES[@]}" ;;
+  appliquer) appliquer ;;
+  *) echo "Usage : mohd-parefeu regles|appliquer" >&2; exit 1 ;;
+esac

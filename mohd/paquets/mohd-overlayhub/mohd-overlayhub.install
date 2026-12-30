@@ -1,0 +1,12 @@
+# /opt/overlayhub n'appartient pas à pacman : extrait une fois, mis à jour ensuite par scripts/update.sh
+post_install() {
+  local archive="${MOHD_ARCHIVE:-/usr/share/mohd/overlayhub.tar}" cible="${MOHD_OH:-/opt/overlayhub}"
+  [[ ! -e $cible ]] || return 0
+  # Extraction à part puis renommage : une coupure ne laisse pas un dossier à moitié rempli.
+  # Propriétaire root (sinon git refuse le dépôt : safe.directory).
+  rm -rf "$cible.nouveau" &&
+    mkdir -p "$cible.nouveau" &&
+    tar -xf "$archive" --no-same-owner -C "$cible.nouveau" &&
+    chmod 755 "$cible.nouveau" &&
+    mv "$cible.nouveau" "$cible"
+}

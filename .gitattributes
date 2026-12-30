@@ -7,3 +7,11 @@
 Dockerfile text eol=lf
 .dockerignore text eol=lf
 .env.example text eol=lf
+# Scripts et unités MOHD, sans extension
+mohd/paquets/** text eol=lf
+mohd/profil/** text eol=lf
+mohd/calamares/** text eol=lf
+mohd/branding/grub/** text eol=lf
+mohd/branding/plymouth/** text eol=lf
+mohd/branding/limine.conf text eol=lf
+mohd/branding/*.svg text eol=lf

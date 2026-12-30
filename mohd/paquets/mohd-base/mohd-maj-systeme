@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Mise à jour du système MOHD, à la main seulement.
+set -euo pipefail
+
+echo "Mise à jour de tout le système (pacman -Syu)."
+echo "ATTENTION : jamais la veille d'un événement (noyau, pilotes et Docker peuvent changer)."
+reponse=""
+read -r -p "Continuer ? [o/N] " reponse || true
+if [[ "$reponse" != [oO] ]]; then
+  echo "Mise à jour annulée."
+  exit 1
+fi
+pacman=(pacman)
+((EUID == 0)) || pacman=(sudo pacman)
+"${pacman[@]}" -Syu

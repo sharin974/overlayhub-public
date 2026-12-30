@@ -1,0 +1,15 @@
+[Unit]
+Description=MOHD : démarrage d'OverlayHub
+Wants=network-online.target
+Requires=docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=HOME=/root
+ExecStart=/usr/bin/mohd-demarrage
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

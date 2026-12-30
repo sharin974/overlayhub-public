@@ -92,8 +92,10 @@ button.avatar { width: 44px; padding: 0; border-radius: 50%; font-weight: 700; f
 .link.on { color: var(--ok); }
 /* Main : laisse la place à l'en-tête collant quand le focus clavier fait défiler la page */
 html { scroll-padding-top: 160px; }
+html:has(.live-banner) { scroll-padding-top: 210px; }
 html:has(.lost-banner) { scroll-padding-top: 260px; } /* la barre collante est plus haute */
-.offline-banner {
+html:has(.live-banner):has(.lost-banner) { scroll-padding-top: 310px; }
+.offline-banner, .live-banner {
   display: flex; align-items: center; gap: 10px;
   padding: 10px max(24px, calc((100% - 1100px) / 2 + 24px));
   margin-bottom: 8px;
@@ -517,7 +519,7 @@ button[aria-disabled="true"] { opacity: .45; cursor: progress; }
 }
 @media (max-width: 800px) {
   main { padding: 16px; }
-  .topbar-row, .messages, .tabs, .offline-banner, .lost-banner ul { padding-left: 16px; padding-right: 16px; }
+  .topbar-row, .messages, .tabs, .offline-banner, .live-banner, .lost-banner ul { padding-left: 16px; padding-right: 16px; }
 }
 /* Téléphone : les lignes d'édition passent à la ligne au lieu d'élargir la page */
 @media (max-width: 600px) {

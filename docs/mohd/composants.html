@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Composants — MOHD</title>
+<link rel="stylesheet" href="mohd.css">
+</head>
+<body>
+<a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+<header class="entete">
+  <a href="index.html"><img src="logo-myc.png" width="200" height="87" alt="Make Your Clutch, accueil MOHD"></a>
+  <nav aria-label="Pages du site">
+    <ul>
+      <li><a href="index.html">Présentation</a></li>
+      <li><a href="telecharger.html">Télécharger</a></li>
+      <li><a href="installer.html">Installer</a></li>
+      <li><a href="composants.html" aria-current="page">Composants</a></li>
+      <li><a href="https://mohd.makeyourclutch.re/guide/">Manuel d'utilisation</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="contenu">
+  <h1>Composants</h1>
+  <p class="chapeau">Les cases à cocher de l'installateur. OverlayHub, l'adresse .local, l'heure et le pare-feu sont cochés d'avance ; le reste est au choix.</p>
+  <h2 id="overlayhub">OverlayHub</h2>
+  <p>La régie d'habillage pour vMix, pilotée depuis le panel web. Toujours installé, avec ses images : il démarre même sans Internet. Voir le <a href="https://mohd.makeyourclutch.re/guide/">manuel</a>.</p>
+  <h2 id="adresse">Adresse .local</h2>
+  <p>Le panel répond à <code>http://&lt;nom&gt;.local</code> sur le réseau local, sans retenir d'adresse IP.</p>
+  <h2 id="heure">Heure du réseau local</h2>
+  <p>La machine MOHD sert l'heure aux machines de régie, pour que les horloges soient alignées même sans Internet. Sur chacune, indiquez l'IP de la machine MOHD comme serveur de temps.</p>
+  <h2 id="pare-feu">Pare-feu</h2>
+  <p>OverlayHub et ses services ne répondent qu'aux réseaux privés (10.x.x.x, 172.16 à 172.31, 192.168.x.x).</p>
+  <h2 id="wifi">Point d'accès Wi-Fi</h2>
+  <p>La machine crée son propre réseau Wi-Fi <code>MOHD-&lt;nom&gt;</code> pour y relier téléphones et tablettes de régie. Il faut une carte Wi-Fi capable de faire point d'accès. <code>sudo mohd-wifi start</code> le démarre et affiche le mot de passe, <code>sudo mohd-wifi stop</code> l'arrête.</p>
+  <h2 id="companion">Bitfocus Companion</h2>
+  <p>Pilote OverlayHub depuis un Stream Deck. Son interface est à <code>http://&lt;nom&gt;.local:8000</code>. <strong>Elle n'a pas de mot de passe</strong> : toute personne sur le réseau local peut l'ouvrir. Ses boutons joignent OverlayHub à <code>http://nginx/api/control/…</code>.</p>
+  <p>Le Stream Deck se branche sur n'importe quel PC (vMix, régie, ou la machine MOHD) avec <strong>Companion Satellite</strong>, qui se connecte à la machine MOHD sur le port 16622. Le Stream Deck en USB direct sur la machine MOHD n'est pas pris en charge sous Docker.</p>
+  <h2 id="ontime">Ontime</h2>
+  <p>Conducteur d'émission et minuteurs de plateau, dans le navigateur : <code>http://&lt;nom&gt;.local:4001</code>.</p>
+  <h2 id="ndi">NDI Discovery Server</h2>
+  <p>Un annuaire des sources NDI : il permet de les trouver même entre des réseaux séparés (VLAN), là où la découverte automatique ne passe pas.</p>
+  <h3>Installer</h3>
+  <p>La licence NDI interdit de le redistribuer : MOHD ne le contient pas.</p>
+  <ol>
+    <li>Téléchargez vous-même <code>Install_NDI_SDK_v6_Linux.tar.gz</code> sur le <a href="https://ndi.video/">site officiel NDI</a> (rubrique SDK, licence à accepter).</li>
+    <li>Installez-le : <code>sudo mohd-ndi &lt;archive&gt;</code>, par exemple <code>sudo mohd-ndi ~/Téléchargements/Install_NDI_SDK_v6_Linux.tar.gz</code>.</li>
+    <li>Sur chaque machine NDI (vMix, OBS…), ouvrez NDI Access Manager, rubrique Discovery Server, et indiquez l'IP de la machine MOHD.</li>
+  </ol>
+  <h3 id="vlan">Pare-feu et VLAN</h3>
+  <p>Sur la machine MOHD, le pare-feu ouvre déjà TCP 5959 aux réseaux privés. Il n'ouvre pas les ports des flux : si la machine MOHD envoie elle-même un flux NDI, ouvrez-les avec <code>ufw</code>.</p>
+  <p>Entre VLAN, réglez le routeur ou le pare-feu (pfSense par exemple) :</p>
+  <ul>
+    <li>de chaque VLAN qui a des machines NDI vers la machine MOHD : TCP 5959 ;</li>
+    <li>entre les VLAN qui échangent de la vidéo : les ports des flux NDI ci-dessous.</li>
+  </ul>
+  <div class="tableau">
+  <table>
+    <tr><th scope="col">Port</th><th scope="col">Protocole</th><th scope="col">Usage</th></tr>
+    <tr><td>5960</td><td>TCP</td><td>Liste des sources d'une machine</td></tr>
+    <tr><td>5961 et suivants</td><td>TCP</td><td>Connexions de base de chaque flux</td></tr>
+    <tr><td>5960 et suivants</td><td>UDP</td><td>UDP fiable (NDI 5 et plus)</td></tr>
+    <tr><td>6960 et suivants</td><td>TCP et UDP</td><td>Réception (Multi-TCP, UDP)</td></tr>
+    <tr><td>7960 et suivants</td><td>TCP et UDP</td><td>Envoi (Multi-TCP, UDP, multicast)</td></tr>
+  </table>
+  </div>
+  <p>Le nombre de ports utilisés dépend du nombre de flux. Source, à vérifier pour votre version : <a href="https://docs.ndi.video/all/getting-started/white-paper/ndi-related-network-ports">documentation officielle NDI, « NDI Related Network Ports »</a>.</p>
+  <h2 id="obs">OBS Studio (nécessite un bureau)</h2>
+  <p>Logiciel de diffusion et d'enregistrement, pour faire du PC un poste de régie. Retiré en fin d'installation si aucun bureau n'est installé.</p>
+  <h2 id="debit">Tests de débit</h2>
+  <p>Réseau local : <code>iperf3 -s</code> sur la machine MOHD, puis <code>iperf3 -c &lt;IP de la machine MOHD&gt;</code> depuis un autre PC. Connexion Internet : <code>speedtest-cli --secure</code>. Pas pendant un direct : le test occupe la connexion.</p>
+  <h2 id="ia">Options IA (Beta)</h2>
+  <p>Thème proposé par une IA et génération des fonds avec Magnific ; chaque membre saisit ensuite sa clé Magnific personnelle dans Mon compte. Fonctions en test, qui demandent Internet. Voir le <a href="https://mohd.makeyourclutch.re/guide/#beta-ia">manuel</a>.</p>
+</main>
+
+<footer class="pied">
+  <p>MOHD (Myc Overlay Hub Distro), basée sur CachyOS, pour l'association Make Your Clutch. OverlayHub est un logiciel libre sous licence AGPL-3.0.</p>
+</footer>
+</body>
+</html>

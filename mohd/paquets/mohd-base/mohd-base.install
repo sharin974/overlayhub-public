@@ -1,0 +1,26 @@
+# Minuteries de mise à jour de CachyOS masquées (mises à jour à la main : mohd-maj-systeme). Posé ici et non
+# livré en fichier : buildiso.sh crée déjà ce lien dans le live, pacman refuserait d'installer par-dessus.
+masquer_minuteries() {
+  systemctl mask cachyos-rate-mirrors.timer || true
+  systemctl --global mask arch-update.timer || true
+}
+
+post_install() {
+  masquer_minuteries
+  systemctl enable docker.service mohd-demarrage.service
+  /usr/bin/mohd-https-miroirs
+  /usr/bin/mohd-os-release
+  # Paquet cachy-update déjà présent : le hook ne passera qu'à sa prochaine mise à jour
+  local tray=/etc/xdg/autostart/arch-update-tray.desktop
+  [[ ! -f $tray ]] || sed -i -e '/^Hidden=/d' -e '/^\[Desktop Entry\]/a Hidden=true' "$tray"
+}
+
+post_upgrade() {
+  masquer_minuteries
+  /usr/bin/mohd-https-miroirs
+  /usr/bin/mohd-os-release
+}
+
+pre_remove() {
+  systemctl disable --now mohd-demarrage.service || true
+}

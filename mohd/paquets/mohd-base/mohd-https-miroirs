@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Retire les lignes « Server = http:// » des listes de miroirs pacman (hook pacman et installation).
+set -euo pipefail
+shopt -s nullglob
+
+DIR="${MOHD_PACMAN_D:-/etc/pacman.d}"
+HTTP='^[[:space:]]*Server[[:space:]]*=[[:space:]]*[Hh][Tt][Tt][Pp]://'
+HTTPS='^[[:space:]]*Server[[:space:]]*=[[:space:]]*https://'
+
+for liste in "$DIR"/*mirrorlist*; do
+  grep -qE "$HTTP" "$liste" || continue
+  if grep -qE "$HTTPS" "$liste"; then
+    sed -i -E "\#${HTTP}#d" "$liste"
+  else
+    # Une liste vide casserait pacman
+    echo "ATTENTION : ${liste} n'a aucun miroir https:// : liste laissée telle quelle." >&2
+  fi
+done

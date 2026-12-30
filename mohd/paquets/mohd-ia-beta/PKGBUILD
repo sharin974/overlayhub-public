@@ -1,0 +1,12 @@
+pkgname=mohd-ia-beta
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MOHD : options IA en Beta"
+arch=('any')
+url='https://github.com/sharin974/overlayhub-public'
+license=('AGPL-3.0-or-later')
+depends=('mohd-base')
+
+package() {
+  install -Dm644 /dev/null "$pkgdir/etc/mohd/ia-beta"
+}

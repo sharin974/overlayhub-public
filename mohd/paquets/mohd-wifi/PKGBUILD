@@ -1,0 +1,12 @@
+pkgname=mohd-wifi
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MOHD : point d'accès Wi-Fi"
+arch=('any')
+url='https://github.com/sharin974/overlayhub-public'
+license=('AGPL-3.0-or-later')
+depends=('networkmanager' 'dnsmasq' 'mohd-base')
+
+package() {
+  install -Dm755 "$startdir/mohd-wifi" "$pkgdir/usr/bin/mohd-wifi"
+}

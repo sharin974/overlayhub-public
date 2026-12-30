@@ -1,0 +1,33 @@
+pkgname=mohd-base
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MOHD : démarrage, mise à jour et écran de connexion d'OverlayHub"
+arch=('any')
+url='https://github.com/sharin974/overlayhub-public'
+license=('AGPL-3.0-or-later')
+depends=('docker' 'docker-compose' 'git' 'jq' 'curl')
+install=mohd-base.install
+backup=('etc/conf.d/cachyos-rate-mirrors.env')
+
+package() {
+  local f habillage="${MOHD_BRANDING:-$startdir/../../branding}"
+  for f in mohd-demarrage mohd-maj mohd-maj-systeme mohd-https-miroirs mohd-bienvenue mohd-os-release; do
+    install -Dm755 "$startdir/$f" "$pkgdir/usr/bin/$f"
+  done
+  for f in mohd-demarrage.service mohd-maj-fond.service; do
+    install -Dm644 "$startdir/$f" "$pkgdir/usr/lib/systemd/system/$f"
+  done
+  for f in mohd-https-miroirs.hook mohd-notification-maj.hook zz-mohd-os-release.hook; do
+    install -Dm644 "$startdir/$f" "$pkgdir/usr/share/libalpm/hooks/$f"
+  done
+  install -Dm644 "$startdir/cachyos-rate-mirrors.env" "$pkgdir/etc/conf.d/cachyos-rate-mirrors.env"
+  install -Dm644 "$startdir/mohd-session.desktop" "$pkgdir/etc/xdg/autostart/mohd-session.desktop"
+  # Habillage
+  for f in "$habillage"/polices/*.ttf; do install -Dm644 "$f" "$pkgdir/usr/share/fonts/mohd/${f##*/}"; done
+  for f in "$habillage"/polices/OFL-*.txt; do install -Dm644 "$f" "$pkgdir/usr/share/licenses/mohd-base/${f##*/}"; done
+  for f in mohd.plymouth mohd.script; do install -Dm644 "$habillage/plymouth/$f" "$pkgdir/usr/share/plymouth/themes/mohd/$f"; done
+  install -Dm644 "$habillage/logo-myc.png" "$pkgdir/usr/share/plymouth/themes/mohd/logo.png"
+  install -Dm644 "$habillage/logo-myc.png" "$pkgdir/usr/share/mohd/logo-myc.png"
+  install -Dm644 "$habillage/limine.conf" "$pkgdir/usr/share/mohd/limine.conf"
+  install -Dm644 "$habillage/fond-ecran.svg" "$pkgdir/usr/share/backgrounds/mohd/fond-ecran.svg"
+}

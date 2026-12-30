@@ -1,0 +1,33 @@
+# Thème GRUB du live MOHD (logo.png copié à côté par mohd/profil/appliquer.sh)
+title-text: ""
+desktop-color: "#030030"
+terminal-font: "Unifont Regular 16"
+
++ image {
+  left = 50%-200
+  top = 8%
+  width = 400
+  height = 173
+  file = "logo.png"
+}
+
++ boot_menu {
+  left = 15%
+  top = 40%
+  width = 70%
+  height = 45%
+  item_font = "Unifont Regular 16"
+  item_color = "#ffffff"
+  selected_item_color = "#ec2443"
+  item_height = 24
+  item_spacing = 4
+}
+
++ label {
+  left = 15%
+  top = 90%
+  width = 70%
+  align = "center"
+  color = "#ffffff"
+  text = "MOHD, basée sur CachyOS"
+}

@@ -112,3 +112,8 @@ test('OVERLAYHUB_MODE : complet par défaut, solo accepté, autre valeur refusé
   assert.equal(loadConfig({ ...base, OVERLAYHUB_MODE: 'COMPLET' }).edition, 'complet');
   assert.throws(() => loadConfig({ ...base, OVERLAYHUB_MODE: 'lite' }), /solo.*complet|complet.*solo/);
 });
+
+test('session d\'essai : OVERLAYHUB_LIVE=true seulement', () => {
+  assert.equal(loadConfig({ ...base, OVERLAYHUB_LIVE: 'true' }).live, true);
+  for (const v of [undefined, '', 'false', '1', 'TRUE']) assert.equal(loadConfig({ ...base, OVERLAYHUB_LIVE: v }).live, false);
+});

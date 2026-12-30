@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Démarrage d'OverlayHub sur MOHD (mohd-demarrage.service), sans build ni pull : images embarquées.
+#   mohd-demarrage [--live]   (--live : session d'essai, mode solo, jamais de mise à jour)
+set -euo pipefail
+shopt -s inherit_errexit nullglob
+export LC_ALL=C.UTF-8   # ${#mdp} compte des caractères, comme l'api
+
+OH="${MOHD_OH:-/opt/overlayhub}"
+ETC="${MOHD_ETC:-/etc/mohd}"
+IMAGES="${MOHD_IMAGES:-/usr/share/mohd/images}"
+
+ICI="$(dirname "$(readlink -f "$0")")"   # avant le cd : mohd-maj est à côté
+live=0
+[[ "${1:-}" != --live ]] || live=1
+
+cd "$OH"
+# Écran de connexion et page Bienvenue écrits même si une étape échoue (le code de sortie est conservé)
+annoncer() {
+  local option=()
+  ((!live)) || option=(--live)
+  "$ICI/mohd-maj" ecran || echo "ERREUR : écran de connexion non écrit" >&2
+  "$ICI/mohd-bienvenue" ${option[@]+"${option[@]}"} > /dev/null || echo "ERREUR : page Bienvenue non écrite" >&2
+}
+trap annoncer EXIT
+# shellcheck source=../../../scripts/lib-env.sh
+source scripts/lib-env.sh
+
+poser() { modifier_env "/^$1=/d"; printf '%s=%s\n' "$1" "$2" >> .env; }
+
+# Compte saisi à l'installation. Une valeur que l'api refuserait (elle ne démarrerait plus) est écartée.
+reprendre_compte() {
+  local l user="" mdp=""
+  while IFS= read -r l || [[ -n "$l" ]]; do
+    l="${l%$'\r'}"
+    case "$l" in
+      ADMIN_USER=*) user="${l#*=}" ;;
+      ADMIN_PASSWORD=*) mdp="${l#*=}" ;;
+    esac
+  done < "$ETC/compte"
+  user="$(printf '%s' "$user" | tr '[:upper:]' '[:lower:]')"
+  if [[ "$user" =~ ^[a-z0-9._-]{3,32}$ ]]; then
+    poser ADMIN_USER "$user"
+  elif [[ -n "$user" ]]; then
+    echo "Identifiant « ${user} » refusé par le panel (3 à 32 caractères) : « admin » est gardé." >&2
+  fi
+  [[ -n "$mdp" ]] || return 0
+  # Entre apostrophes : lu à la lettre par bash et par Compose
+  if ((${#mdp} >= 16)) && [[ "$mdp" != *\'* && "$mdp" != *\\ ]]; then
+    poser ADMIN_PASSWORD "'${mdp}'"
+    repris=1
+  else
+    echo "Mot de passe du compte refusé par le panel (16 caractères minimum, ni apostrophe ni « \\ » final) :" >&2
+    echo "un mot de passe généré est gardé (ADMIN_PASSWORD dans ${OH}/.env)." >&2
+  fi
+}
+
+# Premier démarrage : .env préparé à part puis déplacé d'un coup (une coupure ne le laisse pas à moitié fait)
+if [[ ! -f .env ]]; then
+  rm -rf backups/.premier
+  mkdir -p backups/.premier
+  cd backups/.premier
+  completer_env "$OH/.env.example"
+  mode=""
+  [[ ! -f "$ETC/mode" ]] || mode="$(tr -d '\r\n' < "$ETC/mode")"
+  [[ "$mode" == complet ]] || mode=solo
+  poser OVERLAYHUB_MODE "$mode"
+  repris=0
+  [[ ! -f "$ETC/compte" ]] || reprendre_compte
+  # Mot de passe non fourni par l'installateur : mohd-bienvenue le montrera une fois (avant le mv : une
+  # coupure rejoue tout le bloc)
+  if ((!live && !repris)); then : > "$ETC/compte-genere"; else rm -f "$ETC/compte-genere"; fi
+  mv .env "$OH/.env"
+  cd "$OH"
+  rm -rf backups/.premier
+fi
+# Le mot de passe en clair ne reste pas sur le disque
+rm -f "$ETC/compte"
+
+for image in "$IMAGES"/*.tar; do
+  tag="$(tar -xOf "$image" manifest.json 2> /dev/null | grep -o '"RepoTags":\["[^"]*' | head -n1 | sed 's/.*\["//')" || tag=""
+  if [[ -z "$tag" ]] || ! docker image inspect "$tag" > /dev/null 2>&1; then
+    docker load -i "$image" || echo "ERREUR : image ${image} non chargée" >&2
+  fi
+done
+
+completer_env
+composants=()
+for f in "$ETC"/composants.d/*; do composants+=("${f##*/}"); done
+poser COMPOSE_PROFILES "$(IFS=,; echo "${composants[*]-}")"
+if [[ -e "$ETC/ia-beta" ]]; then poser AI_BETA true; else poser AI_BETA false; fi
+if ((live)); then
+  poser OVERLAYHUB_LIVE true
+  poser OVERLAYHUB_MODE solo
+fi
+normaliser_env
+verifier_secrets
+charger_env
+
+mkdir -p "${DATA_DIR:-./data}/media" backups
+# Version en service : sans elle, mohd-maj relancerait la mise à jour à chaque démarrage
+[[ -s backups/version-en-service.txt ]] || git rev-parse --short HEAD > backups/version-en-service.txt
+if [[ ! -f "$(chemin_absolu "${DOZZLE_DATA:-./data/dozzle}")/users.yml" ]]; then
+  generer_dozzle_users || echo "ERREUR : compte Dozzle non créé" >&2
+fi
+
+code=0
+docker compose up -d --no-build --pull never || code=$?
+
+if ((!live)) && [[ "$(cat "$ETC/maj-auto" 2> /dev/null || true)" != off ]]; then
+  # Dépôt en HTTPS seulement ; OverlayHub est déjà démarré
+  if [[ -n "${MOHD_DEPOT:-}" && "$MOHD_DEPOT" != https://* ]]; then
+    echo "ERREUR : MOHD_DEPOT doit commencer par https:// : mise à jour non lancée." >&2
+    code=1
+  else
+    systemctl start --no-block mohd-maj-fond.service || echo "ERREUR : mise à jour non lancée" >&2
+  fi
+fi
+exit "$code"

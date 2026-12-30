@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Point d'accès Wi-Fi MOHD (NetworkManager).   mohd-wifi start|stop|etat
+# « etat » sort en 0 seulement si le point d'accès est actif (lu par l'écran de connexion de mohd-maj).
+set -euo pipefail
+
+ETC="${MOHD_ETC:-/etc/mohd}"
+NOM=mohd-wifi   # nom de la connexion NetworkManager
+ssid="MOHD-$(uname -n)"
+ssid="${ssid:0:32}"
+
+actif() {
+  local actives
+  actives="$(nmcli -t -f NAME connection show --active 2> /dev/null)" || return 1
+  [[ $'\n'"$actives"$'\n' == *$'\n'"$NOM"$'\n'* ]]
+}
+
+afficher() {
+  local mdp="(sudo mohd-wifi etat)"
+  [[ ! -r "$ETC/wifi" ]] || mdp="$(< "$ETC/wifi")"
+  printf 'Wi-Fi    : %s\nMot de passe Wi-Fi : %s\n' "$ssid" "$mdp"
+}
+
+ecran() { ! command -v mohd-maj > /dev/null || mohd-maj ecran || true; }
+
+refuser() {
+  echo "Droits insuffisants : lancez « sudo mohd-wifi start »." >&2
+  exit 1
+}
+
+start() {
+  local mdp carte
+  if [[ ! -s "$ETC/wifi" ]]; then
+    mdp="$(head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | cut -c1-12)"
+    if ! { mkdir -p "$ETC" && (umask 077 && printf '%s\n' "$mdp" > "$ETC/wifi"); } 2> /dev/null; then
+      refuser
+    fi
+  fi
+  chmod 600 "$ETC/wifi" 2> /dev/null || refuser
+  mdp="$(< "$ETC/wifi")"
+  carte="$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2 == "wifi" && !c { c = $1 } END { print c }')"
+  [[ -n "$carte" ]] || { echo "ERREUR : aucune carte Wi-Fi trouvée." >&2; exit 1; }
+  nmcli connection delete "$NOM" > /dev/null 2>&1 || true
+  nmcli connection add type wifi ifname "$carte" con-name "$NOM" autoconnect yes ssid "$ssid" \
+    802-11-wireless.mode ap 802-11-wireless.band bg ipv4.method shared ipv6.method disabled \
+    wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.psk "$mdp" > /dev/null
+  nmcli connection up "$NOM" > /dev/null
+  afficher
+  ecran
+}
+
+case "${1:-}" in
+  start) start ;;
+  stop)
+    nmcli connection down "$NOM" > /dev/null 2>&1 || true
+    nmcli connection modify "$NOM" connection.autoconnect no > /dev/null 2>&1 || true
+    ecran
+    echo "Wi-Fi MOHD arrêté."
+    ;;
+  etat)
+    actif || { echo "Wi-Fi MOHD inactif (sudo mohd-wifi start)."; exit 1; }
+    afficher
+    ;;
+  *) echo "Usage : mohd-wifi start|stop|etat" >&2; exit 1 ;;
+esac

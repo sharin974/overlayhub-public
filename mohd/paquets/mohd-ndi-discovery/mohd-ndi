@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Installe le NDI Discovery Server depuis le NDI SDK pour Linux téléchargé par la personne (licence NDI :
+# rien de NDI n'est livré avec MOHD).   mohd-ndi <archive.tar.gz>
+set -euo pipefail
+
+NDI="${MOHD_NDI:-/opt/ndi}"
+
+if [[ $# -eq 0 ]]; then
+  cat << 'FIN'
+1. Télécharger le « NDI SDK for Linux » sur https://ndi.video (rubrique SDK, licence à accepter).
+2. Installer le serveur : sudo mohd-ndi ~/Téléchargements/Install_NDI_SDK_v6_Linux.tar.gz
+FIN
+  exit 0
+fi
+[[ -f "$1" ]] || { echo "ERREUR : fichier introuvable : $1" >&2; exit 1; }
+
+tmp="$(mktemp -d "${TMPDIR:-/var/tmp}/mohd-ndi.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+tar -xf "$1" --no-same-owner -C "$tmp" || { echo "ERREUR : archive illisible : $1" >&2; exit 1; }
+
+# Nom du binaire variable selon les versions du SDK
+serveur() {
+  find "$tmp" -type f -path '*/bin/x86_64-linux-gnu/*' \( -name ndi-discovery-server \
+    -o -name ndi-discovery-service -o -name ndi-directory-service \) -print -quit
+}
+binaire="$(serveur)"
+if [[ -z "$binaire" ]]; then
+  # L'archive officielle ne contient qu'un installeur, qui fait accepter la licence puis dépose le SDK
+  installeur="$(find "$tmp" -maxdepth 2 -type f -name 'Install_NDI_SDK*_Linux.sh' -print -quit)"
+  if [[ -n "$installeur" ]]; then
+    (cd "$(dirname "$installeur")" && PAGER="${PAGER:-more}" bash "$installeur")
+    binaire="$(serveur)"
+  fi
+fi
+[[ -n "$binaire" ]] || { echo "ERREUR : cette archive ne contient pas le binaire du Discovery Server (x86_64)." >&2; exit 1; }
+
+install -Dm755 "$binaire" "$NDI/ndi-discovery-server"
+bibliotheques="${binaire%/bin/*}/lib/x86_64-linux-gnu"
+if [[ -d "$bibliotheques" ]]; then
+  mkdir -p "$NDI/lib"
+  cp -a "$bibliotheques/." "$NDI/lib/"
+  chmod -R a+rX "$NDI/lib"
+fi
+chmod 755 "$NDI"
+systemctl enable --now mohd-ndi-discovery.service
+if command -v mohd-parefeu > /dev/null; then
+  mohd-parefeu appliquer || echo "ERREUR : pare-feu non mis à jour (sudo mohd-parefeu appliquer)" >&2
+fi
+echo "NDI Discovery Server installé et démarré : indiquer l'IP de cette machine dans NDI Access Manager."

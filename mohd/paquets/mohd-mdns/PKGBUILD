@@ -1,0 +1,13 @@
+pkgname=mohd-mdns
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MOHD : adresse <nom>.local (Avahi)"
+arch=('any')
+url='https://github.com/sharin974/overlayhub-public'
+license=('AGPL-3.0-or-later')
+depends=('avahi' 'nss-mdns')
+install=mohd-mdns.install
+
+package() {
+  install -dm755 "$pkgdir"
+}

@@ -1,0 +1,17 @@
+pkgname=mohd-overlayhub
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MOHD : OverlayHub et ses images Docker"
+arch=('any')
+url='https://github.com/sharin974/overlayhub-public'
+license=('AGPL-3.0-or-later')
+depends=('mohd-base')
+install=mohd-overlayhub.install
+options=('!strip')
+
+package() {
+  : "${MOHD_SOURCES:?dossier des sources (overlayhub.tar et images/*.tar) à fournir}"
+  install -Dm644 "$MOHD_SOURCES/overlayhub.tar" "$pkgdir/usr/share/mohd/overlayhub.tar"
+  install -dm755 "$pkgdir/usr/share/mohd/images"
+  install -m644 "$MOHD_SOURCES"/images/*.tar "$pkgdir/usr/share/mohd/images/"
+}

@@ -1,7 +1,8 @@
 name: ${COMPOSE_PROJECT_NAME:-overlayhub}
 
 # Versions des images : épinglées dans .env (NODE_VERSION, NGINX_VERSION, DOZZLE_VERSION,
-# SOCKET_PROXY_VERSION, MEDIAMTX_VERSION). Mise à jour contrôlée par scripts/update.sh.
+# SOCKET_PROXY_VERSION, MEDIAMTX_VERSION, COMPANION_VERSION, ONTIME_VERSION). Mise à jour contrôlée par
+# scripts/update.sh. Companion et Ontime sont facultatifs : COMPOSE_PROFILES dans .env.
 
 services:
   api:
@@ -30,6 +31,7 @@ services:
       MAX_VIDEO_SOURCE_MB: ${MAX_VIDEO_SOURCE_MB:-2048}
       AI_BETA: ${AI_BETA:-false}
       AI_SECRET: ${AI_SECRET:-}
+      OVERLAYHUB_LIVE: ${OVERLAYHUB_LIVE:-false}
       MAGNIFIC_VIDEO_MODEL: ${MAGNIFIC_VIDEO_MODEL:-kling-o1-std}
       MAGNIFIC_VIDEO_SECONDS: ${MAGNIFIC_VIDEO_SECONDS:-5}
       RTMP_PORT: ${RTMP_PORT:-1935}
@@ -144,3 +146,33 @@ services:
       MAX_VIDEO_MB: ${MAX_VIDEO_MB:-300}
     volumes:
       - ${DATA_DIR:-./data}:/data
+
+  # Facultatif (COMPOSE_PROFILES=companion) : Bitfocus Companion, http://<serveur>:8000, sans mot de passe par
+  # défaut. Ses boutons joignent OverlayHub à http://nginx/api/control/…
+  companion:
+    image: ghcr.io/bitfocus/companion/companion:${COMPANION_VERSION:-v5.1.5}
+    profiles: [companion]
+    restart: unless-stopped
+    # L'image tourne en uid 1000, qui ne peut pas écrire dans le dossier de données créé par Docker (root)
+    user: "0:0"
+    ports:
+      - "${COMPANION_BIND:-0.0.0.0}:${COMPANION_PORT:-8000}:8000"
+      # Stream Deck : l'USB n'est pas pris en charge dans Docker. Installer Companion Satellite sur la machine
+      # où il est branché (PC vMix, ou la machine MOHD elle-même) ; il se connecte à ce port.
+      - "${COMPANION_BIND:-0.0.0.0}:${COMPANION_SATELLITE_PORT:-16622}:16622"
+    environment:
+      TZ: ${TZ:-Indian/Reunion}
+    volumes:
+      - ${DATA_DIR:-./data}/companion:/companion
+
+  # Facultatif (COMPOSE_PROFILES=ontime) : conducteur et minuteurs, http://<serveur>:4001
+  ontime:
+    image: getontime/ontime:${ONTIME_VERSION:-v4.16.1}
+    profiles: [ontime]
+    restart: unless-stopped
+    ports:
+      - "${ONTIME_BIND:-0.0.0.0}:${ONTIME_PORT:-4001}:4001"
+    environment:
+      TZ: ${TZ:-Indian/Reunion}
+    volumes:
+      - ${DATA_DIR:-./data}/ontime:/data

@@ -1,0 +1,4 @@
+# Unité activée par mohd-ndi
+pre_remove() {
+  systemctl disable --now mohd-ndi-discovery.service || true
+}

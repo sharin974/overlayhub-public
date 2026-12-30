@@ -1,0 +1,13 @@
+pkgname=mohd-mode-association
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MOHD : mode association (complet) d'OverlayHub"
+arch=('any')
+url='https://github.com/sharin974/overlayhub-public'
+license=('AGPL-3.0-or-later')
+conflicts=('mohd-mode-solo')
+
+package() {
+  install -dm755 "$pkgdir/etc/mohd"
+  echo complet > "$pkgdir/etc/mohd/mode"
+}

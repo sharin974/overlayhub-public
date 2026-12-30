@@ -1,0 +1,16 @@
+post_install() {
+  local f="${MOHD_CHRONY:-/etc/chrony.conf}"
+  grep -qx 'include /etc/mohd/chrony.conf' "$f" || echo 'include /etc/mohd/chrony.conf' >> "$f"
+  # Un seul client de temps
+  systemctl disable systemd-timesyncd.service
+  systemctl enable chronyd.service
+}
+
+post_remove() {
+  sed -i '\#^include /etc/mohd/chrony.conf$#d' "${MOHD_CHRONY:-/etc/chrony.conf}"
+}
+
+pre_remove() {
+  systemctl disable --now chronyd.service || true
+  systemctl enable --now systemd-timesyncd.service || true
+}

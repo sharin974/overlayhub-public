@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Fonctions communes à install.sh et update.sh (à sourcer depuis la racine du dépôt)
 # Debian, WSL2 et macOS : rester compatible Bash 3.2 et outils BSD (tests/scripts/).
+#
+# CONTRAT MOHD : mohd-base (jamais mis à jour sur les machines installées) source ce fichier dans la version
+# d'OverlayHub en service. Ne pas renommer ni changer les arguments de (tests/scripts/mohd-contrat.test.mjs) :
+#   completer_env <exemple>   modifier_env <script sed>   valeur_env <CLÉ>   chemin_absolu <chemin>
+#   normaliser_env   verifier_secrets   charger_env   generer_dozzle_users
 
 # Secrets générés automatiquement (jamais la valeur d'exemple du dépôt)
 SECRETS=(ADMIN_PASSWORD MTX_PUBLISH_PASS DOZZLE_PASSWORD)

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Installer — MOHD</title>
+<link rel="stylesheet" href="mohd.css">
+</head>
+<body>
+<a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+<header class="entete">
+  <a href="index.html"><img src="logo-myc.png" width="200" height="87" alt="Make Your Clutch, accueil MOHD"></a>
+  <nav aria-label="Pages du site">
+    <ul>
+      <li><a href="index.html">Présentation</a></li>
+      <li><a href="telecharger.html">Télécharger</a></li>
+      <li><a href="installer.html" aria-current="page">Installer</a></li>
+      <li><a href="composants.html">Composants</a></li>
+      <li><a href="https://mohd.makeyourclutch.re/guide/">Manuel d'utilisation</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="contenu">
+  <h1>Installer</h1>
+  <p class="chapeau">Préparer la clé USB, essayer MOHD, puis l'installer.</p>
+  <h2>Graver la clé</h2>
+  <p>La clé sera entièrement effacée. Utilisez l'un de ces outils :</p>
+  <ul>
+    <li><a href="https://rufus.ie/">Rufus</a> (Windows) : choisissez la clé, l'image ISO, puis « Démarrer ».</li>
+    <li><a href="https://etcher.balena.io/">balenaEtcher</a> (Windows, macOS, Linux) : « Flash from file », la clé, puis « Flash ».</li>
+  </ul>
+
+  <h2>Démarrer sur la clé</h2>
+  <p>Branchez la clé, allumez le PC et ouvrez le menu de démarrage (souvent F12, F11 ou F8 selon la marque). Choisissez la clé en mode UEFI. Si elle ne démarre pas, désactivez « Secure Boot » dans les réglages du PC.</p>
+  <p>La session d'essai s'ouvre : OverlayHub démarre seul, et la page « Bienvenue » affiche l'adresse, l'identifiant et le mot de passe générés. Tout disparaît à l'extinction.</p>
+
+  <h2>L'installateur</h2>
+  <p>Branchez le PC à Internet, puis double-cliquez sur « Installer MOHD ». <strong>L'installation sur un disque peut l'effacer</strong> : sauvegardez d'abord ce qui doit l'être.</p>
+  <ol>
+    <li>Langue, fuseau horaire et clavier.</li>
+    <li>Chargeur de démarrage et disque.</li>
+    <li>Bureau, ou « Aucun bureau (machine dédiée) ».</li>
+    <li>Mode d'OverlayHub : « Lite » (un compte, un projet à la fois) ou « Complet » (comptes, organisations, projets : la version de l'association).</li>
+    <li><a href="composants.html">Composants</a>, dont « Options IA (Beta) » si vous voulez essayer les fonctions d'IA.</li>
+    <li>Utilisateur et nom de la machine.</li>
+    <li>Résumé, puis installation. Redémarrez et retirez la clé.</li>
+  </ol>
+
+  <h2>Un seul compte</h2>
+  <p>Le compte créé dans l'installateur sert aussi à vous connecter au panel OverlayHub. Choisissez un identifiant de 3 à 32 caractères (lettres minuscules, chiffres, point, tiret, tiret bas) et un mot de passe d'au moins 16 caractères, sans apostrophe et sans barre oblique inverse à la fin. Évitez aussi les caractères hors Latin-1 (par exemple € ou ™) : l'installateur ne les accepte pas. Un mot de passe refusé est remplacé par un mot de passe généré, affiché une seule fois.</p>
+  <p>Depuis un autre appareil du même réseau, ouvrez <code>http://&lt;nom&gt;.local</code>, où <code>&lt;nom&gt;</code> est le nom de la machine (<code>mohd</code> proposé par défaut).</p>
+  <p>Sur une machine sans bureau, si l'installateur n'a pas pu reprendre votre mot de passe, cette commande affiche une fois le mot de passe généré (notez-le) :</p>
+  <pre><code>sudo mohd-bienvenue --premier</code></pre>
+
+  <h2 id="mises-a-jour">Mises à jour et événements</h2>
+  <p>Au démarrage, si Internet répond, OverlayHub se met à jour vers la dernière version publiée. <strong>Avant un événement</strong>, coupez cette mise à jour :</p>
+  <pre><code>sudo mohd-maj off</code></pre>
+  <p>Après l'événement, réactivez-la :</p>
+  <pre><code>sudo mohd-maj on</code></pre>
+  <p>Une mise à jour qui a échoué n'est plus retentée jusqu'à la version suivante. Pour la retenter au prochain démarrage, supprimez le fichier <code>/etc/mohd/maj-echec</code> :</p>
+  <pre><code>sudo rm /etc/mohd/maj-echec</code></pre>
+  <p>Le système lui-même ne se met jamais à jour seul. La commande <code>mohd-maj-systeme</code> le fait à la main : jamais la veille d'un événement.</p>
+</main>
+
+<footer class="pied">
+  <p>MOHD (Myc Overlay Hub Distro), basée sur CachyOS, pour l'association Make Your Clutch. OverlayHub est un logiciel libre sous licence AGPL-3.0.</p>
+</footer>
+</body>
+</html>

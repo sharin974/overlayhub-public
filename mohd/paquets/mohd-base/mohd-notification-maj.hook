@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = etc/xdg/autostart/arch-update-tray.desktop
+
+[Action]
+Description = MOHD : notification de mise à jour masquée
+When = PostTransaction
+Exec = /usr/bin/sed -i -e '/^Hidden=/d' -e '/^\[Desktop Entry\]/a Hidden=true' /etc/xdg/autostart/arch-update-tray.desktop

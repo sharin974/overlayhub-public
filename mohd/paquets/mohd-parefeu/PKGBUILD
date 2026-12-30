@@ -1,0 +1,14 @@
+pkgname=mohd-parefeu
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MOHD : pare-feu (réseau local seulement)"
+arch=('any')
+url='https://github.com/sharin974/overlayhub-public'
+license=('AGPL-3.0-or-later')
+depends=('ufw' 'iptables' 'docker')
+install=mohd-parefeu.install
+
+package() {
+  install -Dm755 "$startdir/mohd-parefeu" "$pkgdir/usr/bin/mohd-parefeu"
+  install -Dm644 "$startdir/mohd-parefeu.service" "$pkgdir/usr/lib/systemd/system/mohd-parefeu.service"
+}

@@ -4,6 +4,7 @@ import { computed, watch } from 'vue';
 import { session, live, ui, currentProject, logout, undoLastChange, busy } from '../api.js';
 import { route, go, routeHash } from '../router.js';
 import { isSolo, adminSections } from '../edition.js';
+import { isLive } from '../live.js';
 import { useMenuButton } from '../menuButton.js';
 import Icon from './Icon.vue';
 import ThemeToggle from './ThemeToggle.vue';
@@ -39,6 +40,11 @@ async function signOut() {
   <header class="topbar">
     <!-- Alertes d'antenne de la vue (sortie déconnectée), au-dessus de tout -->
     <div id="topalerts"></div>
+
+    <div v-if="isLive(session.user)" class="live-banner" role="status">
+      <Icon name="alert" />
+      Session d’essai : tout sera effacé à l’extinction. Pensez à Exporter.
+    </div>
 
     <div class="topbar-row">
       <a class="brand" href="#/" aria-label="OverlayHub, accueil">Overlay<span>Hub</span></a>

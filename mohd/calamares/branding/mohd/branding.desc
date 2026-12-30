@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: CC0-1.0
+# Habillage MOHD de Calamares (structure du branding « cachyos » de cachyos-calamares 3.4.2-10).
+---
+componentName:  mohd
+
+welcomeStyleCalamares:   false
+welcomeExpandingLogo:    true
+
+windowExpanding:    normal
+windowSize: 1100px,520px
+windowPlacement: center
+
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         MOHD
+    shortProductName:    MOHD
+    version:             "1.0"
+    shortVersion:        "1.0"
+    versionedName:       MOHD
+    shortVersionedName:  MOHD
+    bootloaderEntryName: MOHD
+
+images:
+    productLogo:         "logo.svg"
+    productIcon:         "logo.svg"
+    productWelcome:      "welcome.svg"
+
+style:
+   SidebarBackground:        "#030030"
+   SidebarText:              "#ffffff"
+   SidebarTextCurrent:       "#ffffff"
+   SidebarBackgroundCurrent: "#ec2443"
+
+slideshow:               "show.qml"
+slideshowAPI: 2
