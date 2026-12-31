@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Composants MOHD
+Comment=Ajouter ou retirer les composants optionnels de MOHD
+Exec=sh -c "sudo mohd-composants; echo; echo 'Entrée pour fermer'; read r"
+Icon=system-software-install
+Terminal=true
+Categories=System;

@@ -13,6 +13,7 @@ CLAUDE.md
 *.jks
 id_*
 *_deploy*
+*PRIVEE*
 
 # Données d'exécution (base, médias, état MediaMTX, sauvegardes)
 data/

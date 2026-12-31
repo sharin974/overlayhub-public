@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# IA locale de MOHD : Ollama dans Docker, sur la carte NVIDIA (onglet Beta d'OverlayHub).
+#   mohd-ia-locale etat       carte, mémoire, modèle et conteneur
+#   mohd-ia-locale modele     modèle choisi d'après la mémoire de la carte
+#   mohd-ia-locale preparer   pilote, conteneur et modèle : hors direct, plusieurs Go (sudo)
+#   mohd-ia-locale retirer    désactivation, appelée au retrait du paquet (sudo)
+set -euo pipefail
+shopt -s inherit_errexit
+
+# Mémoire de la carte en Mio strictement sous le seuil → modèle (le dernier : toutes les autres)
+MODELES=("10240 qwen3:8b" "20480 qwen3:14b" "999999999 qwen3:32b")
+
+OH="${MOHD_OH:-/opt/overlayhub}"
+ETC="${MOHD_ETC:-/etc/mohd}"
+# mohd-demarrage reconstruit COMPOSE_PROFILES à chaque démarrage à partir de composants.d
+MARQUE="$ETC/composants.d/ollama"
+
+echec() { echo "ERREUR : $*" >&2; exit 1; }
+compose() { docker compose --profile ollama "$@"; }
+
+carte() {
+  local pci
+  pci="$(lspci -nn 2> /dev/null)" || return 1
+  grep -E '\[03(00|02)\]:.*\[10de:' <<< "$pci"
+}
+
+# Mémoire de la plus grande carte, en Mio ; échoue si le pilote ne répond pas
+memoire() {
+  local m
+  m="$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2> /dev/null)" || return 1
+  m="$(tr -d '\r ' <<< "$m" | sort -n | tail -n 1)"
+  [[ "$m" =~ ^[0-9]+$ ]] && echo "$m"
+}
+
+modele() {
+  local mio ligne
+  mio="$(memoire)" || return 1
+  for ligne in "${MODELES[@]}"; do
+    ((mio >= ${ligne%% *})) || { echo "${ligne#* }"; return 0; }
+  done
+}
+
+etat() {
+  local c mio conteneur
+  c="$(carte)" || { echo "IA locale : aucune carte NVIDIA."; return 0; }
+  echo "Carte      : ${c#*: }"
+  if mio="$(memoire)"; then
+    echo "Mémoire    : ${mio} Mio"
+    echo "Modèle     : $(modele)"
+  else
+    echo "Mémoire    : inconnue (pilote NVIDIA absent ou redémarrage nécessaire)"
+  fi
+  conteneur="$(cd "$OH" 2> /dev/null && compose ps -a --format '{{.State}}' ollama 2> /dev/null)" || conteneur=""
+  echo "Conteneur  : ${conteneur:-absent (ou lancez avec sudo)}"
+}
+
+exiger_root() {
+  [[ "$(id -u)" == 0 ]] || echec "droits insuffisants : lancez « sudo mohd-ia-locale $1 »."
+}
+
+# .env d'OverlayHub : mêmes fonctions que ses scripts (contrat de scripts/lib-env.sh)
+ouvrir_env() {
+  cd "$OH"
+  # shellcheck source=../../../scripts/lib-env.sh
+  source scripts/lib-env.sh
+  # Dernière ligne sans retour à la ligne : un ajout se collerait à elle
+  [[ -z "$(tail -c1 .env)" ]] || echo >> .env
+}
+
+poser() { modifier_env "/^$1=/d"; printf '%s=%s\n' "$1" "$2" >> .env; }
+
+# COMPOSE_PROFILES avec (1) ou sans (0) ollama, les autres profils gardés dans l'ordre
+profils() {
+  local p liste=() anciens=()
+  IFS=, read -r -a anciens <<< "$(valeur_env COMPOSE_PROFILES)"
+  for p in ${anciens[@]+"${anciens[@]}"}; do [[ -z "$p" || "$p" == ollama ]] || liste+=("$p"); done
+  [[ "$1" == 0 ]] || liste+=(ollama)
+  p="$(IFS=,; echo "${liste[*]-}")"
+  if grep -q '^COMPOSE_PROFILES=' .env; then
+    modifier_env "s/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=${p}/"
+  else
+    echo "COMPOSE_PROFILES=${p}" >> .env
+  fi
+}
+
+preparer() {
+  local choisi essai
+  exiger_root preparer
+  carte > /dev/null || echec "aucune carte NVIDIA détectée : rien n'a été modifié."
+  [[ -f "$OH/.env" ]] || echec "OverlayHub n'a pas encore démarré (${OH}/.env absent)."
+  grep -q '^  ollama:' "$OH/docker-compose.yml" || echec "cette version d'OverlayHub ne sait pas lancer Ollama : mettez-la à jour."
+  if ! whiptail --title "IA locale" --yesno "À faire hors direct : téléchargement de plusieurs Go, Docker redémarre. Continuer ?" 10 70; then
+    echo "Abandon : rien n'a été modifié."
+    return 0
+  fi
+
+  if ! memoire > /dev/null; then
+    chwd -a || echec "installation du pilote NVIDIA (chwd) impossible."
+    memoire > /dev/null || echec "pilote NVIDIA pas encore actif. Redémarrez la machine puis relancez « sudo mohd-ia-locale preparer »."
+  fi
+  choisi="$(modele)"
+  pacman -S --needed --noconfirm nvidia-container-toolkit ||
+    echec "nvidia-container-toolkit non installé : « sudo mohd-composants maj », puis recommencez."
+  nvidia-ctk runtime configure --runtime=docker
+  systemctl restart docker
+
+  ouvrir_env
+  # Version figée dans .env : une mise à jour d'OverlayHub ne retélécharge pas l'image toute seule
+  grep -q '^OLLAMA_VERSION=' .env || grep '^OLLAMA_VERSION=' .env.example >> .env
+  compose up -d ollama || echec "conteneur ollama non démarré."
+  for essai in {1..30}; do
+    ! compose exec -T ollama ollama list > /dev/null 2>&1 || break
+    sleep 1
+  done
+  compose exec -T ollama ollama pull "$choisi" || echec "modèle ${choisi} non téléchargé : relancez la commande."
+
+  # Seulement une fois tout téléchargé : le démarrage de la machine ne télécharge rien
+  profils 1
+  poser OLLAMA_URL http://ollama:11434
+  poser OLLAMA_MODEL "$choisi"
+  mkdir -p "${MARQUE%/*}"
+  : > "$MARQUE"
+  # « up » et non « restart » : seul il relit .env
+  compose up -d --no-build --pull never api || echec "api non relancée : « docker compose up -d » dans ${OH}."
+  echo "IA locale prête (${choisi}). L'onglet Beta doit être activé (composant « Options IA »)."
+}
+
+retirer() {
+  exiger_root retirer
+  rm -f "$MARQUE"
+  if [[ -f "$OH/.env" ]]; then
+    ouvrir_env
+    compose rm -sf ollama || echo "ATTENTION : conteneur ollama non arrêté." >&2
+    profils 0
+    modifier_env 's|^OLLAMA_URL=.*|OLLAMA_URL=|'
+  fi
+  echo "Modèles gardés dans les données d'OverlayHub (dossier ollama), à effacer à la main si besoin."
+}
+
+case "${1:-etat}" in
+  etat) etat ;;
+  modele) modele || echec "mémoire de la carte NVIDIA illisible (pas de carte, ou pilote absent)." ;;
+  preparer) preparer ;;
+  retirer) retirer ;;
+  *) echo "Usage : mohd-ia-locale [etat|modele|preparer]" >&2; exit 1 ;;
+esac

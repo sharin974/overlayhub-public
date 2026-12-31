@@ -3,6 +3,7 @@ pkgver=1.0.0
 pkgrel=1
 pkgdesc="MOHD : options IA en Beta"
 arch=('any')
+groups=('mohd-composants' 'mohd-beta')
 url='https://github.com/sharin974/overlayhub-public'
 license=('AGPL-3.0-or-later')
 depends=('mohd-base')

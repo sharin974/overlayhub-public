@@ -2,14 +2,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RACINE = fileURLToPath(new URL('../..', import.meta.url));
 const PAQUETS = join(RACINE, 'mohd/paquets');
-const NOMS = ['base', 'overlayhub', 'mode-solo', 'mode-association', 'mdns', 'heure', 'parefeu', 'wifi', 'companion', 'ontime', 'ndi-discovery', 'debit', 'ia-beta'].map((n) => `mohd-${n}`);
+const NOMS = ['base', 'overlayhub', 'mode-solo', 'mode-association', 'mdns', 'heure', 'parefeu', 'wifi', 'companion', 'ontime', 'ndi-discovery', 'debit', 'ia-beta', 'ia-locale', 'syncthing', 'wireguard'].map((n) => `mohd-${n}`);
 const gitBash = 'C:/Program Files/Git/bin/bash.exe';
 const BASH = process.env.BASH_BIN || (process.platform === 'win32' && existsSync(gitBash) ? gitBash : 'bash');
 const lire = (chemin) => readFileSync(join(PAQUETS, chemin), 'utf8').replaceAll('\r\n', '\n');
@@ -39,7 +39,7 @@ function machine(t, faux = {}, scripts = []) {
 }
 
 test('chaque PKGBUILD : champs, package() installe ses fichiers', (t) => {
-  assert.deepEqual(readdirSync(PAQUETS).sort(), [...NOMS].sort());
+  assert.deepEqual(readdirSync(PAQUETS).filter((n) => n !== 'modele').sort(), [...NOMS].sort());
   const m = machine(t);
   mkdirSync(join(m.d, 'src/images'), { recursive: true });
   m.ecrire('src/overlayhub.tar', 'x');
@@ -53,17 +53,29 @@ test('chaque PKGBUILD : champs, package() installe ses fichiers', (t) => {
     if (install) assert.ok(existsSync(join(PAQUETS, nom, install)), install);
   }
   const installe = (c) => assert.ok(existsSync(join(m.d, 'pkg', c)), c);
-  for (const f of ['mohd-demarrage', 'mohd-maj', 'mohd-maj-systeme', 'mohd-https-miroirs']) installe(`mohd-base/usr/bin/${f}`);
+  for (const f of ['mohd-demarrage', 'mohd-maj', 'mohd-maj-systeme', 'mohd-https-miroirs', 'mohd-composants']) installe(`mohd-base/usr/bin/${f}`);
   for (const f of ['mohd-demarrage.service', 'mohd-maj-fond.service']) installe(`mohd-base/usr/lib/systemd/system/${f}`);
   installe('mohd-base/usr/share/libalpm/hooks/mohd-https-miroirs.hook');
   for (const f of ['usr/bin/mohd-bienvenue', 'etc/xdg/autostart/mohd-session.desktop', 'usr/share/fonts/mohd/Poppins-SemiBold.ttf',
     'usr/share/licenses/mohd-base/OFL-OpenSans.txt', 'usr/share/plymouth/themes/mohd/logo.png',
     'usr/share/backgrounds/mohd/fond-ecran.svg', 'usr/share/mohd/limine.conf']) installe(`mohd-base/${f}`);
+  installe('mohd-base/usr/share/applications/mohd-composants.desktop');
   installe('mohd-overlayhub/usr/share/mohd/overlayhub.tar');
   installe('mohd-overlayhub/usr/share/mohd/images/api.tar');
   installe('mohd-companion/etc/mohd/composants.d/companion');
   installe('mohd-ontime/etc/mohd/composants.d/ontime');
   installe('mohd-ia-beta/etc/mohd/ia-beta');
+  installe('mohd-ia-locale/usr/bin/mohd-ia-locale');
+  assert.ok(lire('mohd-ia-locale/PKGBUILD').includes("\ndepends=('pciutils' 'mohd-base')\n"));
+  assert.ok(lire('mohd-ia-locale/PKGBUILD').includes("\ngroups=('mohd-composants' 'mohd-beta')\n"));
+  installe('mohd-syncthing/etc/mohd/composants.d/syncthing');
+  installe('mohd-wireguard/etc/mohd/composants.d/wireguard');
+  installe('mohd-wireguard/usr/bin/mohd-wireguard');
+  for (const [nom, deps] of [['mohd-syncthing', "'syncthing'"], ['mohd-wireguard', "'wireguard-tools' 'qrencode'"]]) {
+    const texte = lire(`${nom}/PKGBUILD`);
+    assert.ok(texte.includes(`\ndepends=(${deps} 'mohd-base')\n`), nom);
+    assert.ok(texte.includes("\ngroups=('mohd-composants' 'mohd-stable')\n"), nom);
+  }
   assert.equal(m.fichier('pkg/mohd-mode-solo/etc/mohd/mode'), 'solo\n');
   assert.equal(m.fichier('pkg/mohd-mode-association/etc/mohd/mode'), 'complet\n');
   // Masques posés par le .install : un fichier livré entrerait en conflit avec celui de buildiso.sh
@@ -71,7 +83,7 @@ test('chaque PKGBUILD : champs, package() installe ses fichiers', (t) => {
   assert.equal(m.appels(), '');
   assert.match(lire('mohd-base/PKGBUILD'), /^backup=\('etc\/conf\.d\/cachyos-rate-mirrors\.env'\)$/m);
   assert.match(lire('mohd-heure/PKGBUILD'), /^backup=\('etc\/mohd\/chrony\.conf'\)$/m);
-  assert.match(lire('mohd-base/PKGBUILD'), /^depends=\('docker' 'docker-compose' 'git' 'jq' 'curl'\)$/m);
+  assert.match(lire('mohd-base/PKGBUILD'), /^depends=\('docker' 'docker-compose' 'git' 'jq' 'curl' 'libnewt'\)$/m);
   assert.match(lire('mohd-mode-solo/PKGBUILD'), /^conflicts=\('mohd-mode-association'\)$/m);
   assert.match(lire('mohd-mode-association/PKGBUILD'), /^conflicts=\('mohd-mode-solo'\)$/m);
 });
@@ -99,6 +111,16 @@ test('mohd-overlayhub : post_install extrait vers /opt/overlayhub seulement s\'i
   m.ecrire('depot/fichier', 'v2');
   m.ok(installer);
   assert.equal(m.fichier('opt/overlayhub/fichier'), 'v1');
+});
+
+test('mohd-wifi retiré : la connexion du point d\'accès est supprimée', (t) => {
+  // nmcli en échec (connexion jamais créée) : le retrait continue
+  const m = machine(t, { nmcli: 'echo "nmcli $*" >> "$APPELS"; exit 10' });
+  assert.match(lire('mohd-wifi/PKGBUILD'), /^install=mohd-wifi\.install$/m);
+  const nom = lire('mohd-wifi/mohd-wifi').match(/^NOM=(\S+)/m)[1];
+  cpSync(join(PAQUETS, 'mohd-wifi/mohd-wifi.install'), join(m.d, 's/i'));
+  m.ok('set -e; source s/i; pre_remove');
+  assert.equal(m.appels(), `nmcli connection delete ${nom}\n`);
 });
 
 // Chaîne DOCKER-USER simulée dans un fichier, une règle par ligne
@@ -259,7 +281,7 @@ test('.install : minuteries masquées à l\'installation et à la mise à jour, 
   const appel = (nom, f) => {
     cpSync(join(PAQUETS, `${nom}/${nom}.install`), join(m.d, 's/i'));
     m.ecrire('appels.txt', '');
-    m.ok(`function /usr/bin/mohd-https-miroirs { :; }; function /usr/bin/mohd-os-release { echo os-release >> "$APPELS"; }; source s/i; ${f}`);
+    m.ok(`function /usr/bin/mohd-https-miroirs { :; }; function /usr/bin/mohd-os-release { echo os-release >> "$APPELS"; }; function /usr/bin/mohd-composants { echo "composants $*" >> "$APPELS"; }; source s/i; ${f}`);
     return m.appels();
   };
   for (const f of ['post_install', 'post_upgrade']) {
@@ -267,6 +289,8 @@ test('.install : minuteries masquées à l\'installation et à la mise à jour, 
     assert.match(a, /^systemctl mask cachyos-rate-mirrors\.timer$/m);
     assert.match(a, /^systemctl --global mask arch-update\.timer$/m);
     assert.match(a, /^os-release$/m);
+    // Liste vue posée à l'installation seulement : une mise à jour doit laisser paraître les nouveaux
+    assert.equal(/^composants vus$/m.test(a), f === 'post_install');
   }
   for (const [nom, unite] of [['mohd-base', 'mohd-demarrage'], ['mohd-parefeu', 'mohd-parefeu'], ['mohd-mdns', 'avahi-daemon'], ['mohd-heure', 'chronyd'], ['mohd-ndi-discovery', 'mohd-ndi-discovery']]) {
     assert.match(appel(nom, 'pre_remove'), new RegExp(`^systemctl disable --now ${unite}\\.service$`, 'm'), nom);
@@ -286,3 +310,120 @@ test('os-release : hook après ceux de CachyOS, nom MOHD reposé, ID conservé',
   m.ok('MOHD_OS_RELEASE="$PWD/os-release" s/mohd-os-release');
   assert.equal(m.fichier('os-release'), 'NAME="MOHD"\nPRETTY_NAME="MOHD (basée sur CachyOS)"\nID=cachyos\nID_LIKE=arch\n');
 });
+
+test('mohd-parefeu : Syncthing et WireGuard ouverts seulement si installés, refermés sinon', (t) => {
+  const m = machine(t, { iptables: IPTABLES, ufw: LOG('ufw') }, ['mohd-parefeu/mohd-parefeu']);
+  m.ok('s/mohd-parefeu appliquer');
+  assert.doesNotMatch(m.appels(), /^ufw allow .*(22000|21027|51820)/m);
+  assert.match(m.appels(), /^ufw delete allow from 192\.168\.0\.0\/16 to any port 22000 proto tcp$/m);
+  assert.match(m.appels(), /^ufw delete allow 51820\/udp$/m);
+  mkdirSync(join(m.d, 'etc/composants.d'));
+  m.ecrire('etc/composants.d/syncthing', '');
+  m.ecrire('etc/composants.d/wireguard', '');
+  m.ecrire('appels.txt', '');
+  m.ok('s/mohd-parefeu appliquer');
+  for (const p of ['22000 proto tcp', '22000 proto udp', '21027 proto udp']) {
+    assert.match(m.appels(), new RegExp(`^ufw allow from 10\\.0\\.0\\.0/8 to any port ${p}$`, 'm'));
+  }
+  // VPN : joignable depuis Internet
+  assert.match(m.appels(), /^ufw allow 51820\/udp$/m);
+  assert.doesNotMatch(m.appels(), /^ufw delete .*(22000|21027|51820)/m);
+  // La règle suivante reste une ouverture
+  assert.doesNotMatch(m.appels(), /^ufw delete .* port (22|80) /m);
+});
+
+test('mohd-syncthing : service de l\'utilisateur 1000 activé puis désactivé, pare-feu relancé', (t) => {
+  const m = machine(t, { systemctl: LOG('systemctl') });
+  cpSync(join(PAQUETS, 'mohd-syncthing/mohd-syncthing.install'), join(m.d, 's/i'));
+  m.ecrire('passwd', 'root:x:0:0::/root:/bin/bash\nregie:x:1000:1000::/home/regie:/bin/bash\n');
+  const appel = (f) => {
+    m.ecrire('appels.txt', '');
+    const r = m.ok(`set -e; MOHD_PASSWD=passwd; source s/i; ${f}`);
+    return r.stdout + m.appels();
+  };
+  const pose = appel('post_install');
+  assert.match(pose, /^systemctl enable --now syncthing@regie\.service$/m);
+  assert.match(pose, /^systemctl try-restart mohd-parefeu\.service$/m);
+  assert.match(pose, /ssh -L 8384:127\.0\.0\.1:8384/);
+  assert.match(appel('pre_remove'), /^systemctl disable --now syncthing@regie\.service$/m);
+  assert.match(appel('post_remove'), /^systemctl try-restart mohd-parefeu\.service$/m);
+  // Installateur : pas encore d'utilisateur (mohd-cible l'activera)
+  m.ecrire('passwd', 'root:x:0:0::/root:/bin/bash\n');
+  assert.doesNotMatch(appel('post_install'), /syncthing@/);
+});
+
+test('mohd-wireguard.install : retrait sans effacer les clés, pare-feu relancé', (t) => {
+  const m = machine(t, { systemctl: LOG('systemctl'), rm: LOG('rm') });
+  cpSync(join(PAQUETS, 'mohd-wireguard/mohd-wireguard.install'), join(m.d, 's/i'));
+  const r = m.ok('set -e; source s/i; pre_remove; post_remove');
+  assert.match(m.appels(), /^systemctl disable --now wg-quick@wg0\.service$/m);
+  assert.match(m.appels(), /^systemctl try-restart mohd-parefeu\.service$/m);
+  assert.doesNotMatch(m.appels(), /^rm /m);
+  assert.match(r.stdout, /\/etc\/wireguard/);
+});
+
+// Faux wg : clés numérotées ; la clé publique ne dépend que de la clé privée lue sur l'entrée
+const WG = `case "$1" in
+  genkey) echo x >> compteur; echo "PRIVEE$(wc -l < compteur | tr -d ' ')" ;;
+  pubkey) read -r k; echo "PUB-$k" ;;
+esac`;
+
+test('mohd-wireguard : serveur créé une fois, pairs numérotés, secrets protégés', (t) => {
+  const m = machine(t, {
+    id: 'echo 0', wg: WG, systemctl: LOG('systemctl'), qrencode: 'echo "qrencode $*" >> "$APPELS"; cat > /dev/null; echo QRCODE',
+    ip: 'echo "3: docker0    inet 172.17.0.1/16 brd x scope global docker0"; echo "2: enp1s0    inet 192.168.1.20/24 brd x scope global enp1s0"',
+  }, ['mohd-wireguard/mohd-wireguard']);
+  const env = { env: { MOHD_WG: 'wg', MOHD_ECRAN: '1' } };
+  assert.equal(m.ok('s/mohd-wireguard liste', env).stdout.trim(), 'Aucun client.');
+
+  const premier = m.ok('s/mohd-wireguard nouveau tel', env);
+  assert.match(premier.stderr, /réseau local/);
+  assert.match(premier.stdout, /QRCODE/);
+  assert.doesNotMatch(premier.sortie, /PRIVEE/);
+  const serveur = m.fichier('wg/wg0.conf');
+  assert.match(serveur, /^\[Interface\]\nAddress = 10\.66\.0\.1\/24\nListenPort = 51820\nPrivateKey = PRIVEE1$/m);
+  assert.match(serveur, /^# client: tel\n\[Peer\]\nPublicKey = PUB-PRIVEE2\nAllowedIPs = 10\.66\.0\.2\/32$/m);
+  assert.equal(m.fichier('wg/clients/tel.conf'), '[Interface]\nPrivateKey = PRIVEE2\nAddress = 10.66.0.2/32\n\n[Peer]\nPublicKey = PUB-PRIVEE1\nEndpoint = 192.168.1.20:51820\nAllowedIPs = 10.66.0.0/24\nPersistentKeepalive = 25\n');
+  assert.match(m.appels(), /^systemctl enable wg-quick@wg0\.service$/m);
+  assert.match(m.appels(), /^systemctl reload-or-restart wg-quick@wg0\.service$/m);
+  assert.doesNotMatch(m.appels(), /PRIVEE/);
+
+  const second = m.ok('s/mohd-wireguard nouveau portable --hote vpn.exemple.re', env);
+  assert.doesNotMatch(second.stderr, /réseau local/);
+  const apres = m.fichier('wg/wg0.conf');
+  assert.ok(apres.startsWith(serveur), apres);
+  assert.equal(apres.match(/PrivateKey/g).length, 1);
+  assert.match(apres, /AllowedIPs = 10\.66\.0\.3\/32/);
+  assert.match(m.fichier('wg/clients/portable.conf'), /^Endpoint = vpn\.exemple\.re:51820$/m);
+  m.ok('s/mohd-wireguard nouveau six --hote 2001:db8::1', env);
+  assert.match(m.fichier('wg/clients/six.conf'), /^Endpoint = \[2001:db8::1\]:51820$/m);
+  assert.equal(m.ok('s/mohd-wireguard liste', env).stdout, 'tel\t10.66.0.2\nportable\t10.66.0.3\nsix\t10.66.0.4\n');
+
+  // Sortie redirigée : le QR code (clé privée) n'est pas écrit
+  const journal = m.ok('s/mohd-wireguard nouveau muet', { env: { MOHD_WG: 'wg' } });
+  assert.doesNotMatch(journal.stdout, /QRCODE/);
+
+  // Refus sans rien écrire : doublon, nom ou hôte douteux, hôte avec port
+  const intact = m.fichier('wg/wg0.conf');
+  for (const args of ['nouveau tel', "nouveau '../x'", "nouveau 'a b'", 'nouveau', 'nouveau y --hote', "nouveau y --hote 'a b'", 'nouveau y --hote hote:51820', 'autre']) {
+    assert.equal(m.lancer(`s/mohd-wireguard ${args}`, env).status, 1, args);
+  }
+  assert.equal(m.fichier('wg/wg0.conf'), intact);
+
+  assert.match(lire('mohd-wireguard/mohd-wireguard'), /^umask 077$/m);
+  if (process.platform !== 'win32') {
+    for (const f of ['wg/wg0.conf', 'wg/clients/tel.conf']) assert.equal(statSync(join(m.d, f)).mode & 0o777, 0o600, f);
+  }
+});
+
+test('mohd-parefeu : un retrait refusé par ufw ne bloque pas l\'activation, une ouverture refusée arrête', (t) => {
+  const refuse = (verbe) => machine(t, { iptables: IPTABLES, ufw: `${LOG('ufw')}; [ "$1" != ${verbe} ]` }, ['mohd-parefeu/mohd-parefeu']);
+  const retrait = refuse('delete');
+  retrait.ok('s/mohd-parefeu appliquer');
+  assert.match(retrait.appels(), /^ufw delete allow 51820\/udp$/m);
+  assert.match(retrait.appels(), /^ufw --force enable$/m);
+  const ouverture = refuse('allow');
+  assert.notEqual(ouverture.lancer('s/mohd-parefeu appliquer').status, 0);
+  assert.doesNotMatch(ouverture.appels(), /--force enable/);
+});
+

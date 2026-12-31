@@ -1,0 +1,14 @@
+pkgname=mohd-ia-locale
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MOHD : IA locale (Ollama, carte NVIDIA) pour l'onglet Beta"
+arch=('any')
+groups=('mohd-composants' 'mohd-beta')
+url='https://github.com/sharin974/overlayhub-public'
+license=('AGPL-3.0-or-later')
+depends=('pciutils' 'mohd-base')
+install=mohd-ia-locale.install
+
+package() {
+  install -Dm755 "$startdir/mohd-ia-locale" "$pkgdir/usr/bin/mohd-ia-locale"
+}

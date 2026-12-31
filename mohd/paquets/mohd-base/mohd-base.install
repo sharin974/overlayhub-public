@@ -5,17 +5,33 @@ masquer_minuteries() {
   systemctl --global mask arch-update.timer || true
 }
 
+# Clé du dépôt en ligne [mohd] (vide dans une ISO d'essai, fabriquée sans signature)
+importer_cle() {
+  local cle=${MOHD_CLE:-/usr/share/mohd/mohd-depot.asc} fpr
+  if [[ ! -s $cle ]]; then
+    echo "MOHD : pas de clé de signature dans ce paquet, dépôt en ligne non utilisé."
+    return 0
+  fi
+  fpr=$(gpg --batch --show-keys --with-colons "$cle" | awk -F: '$1 == "fpr" { print $10; exit }')
+  pacman-key --add "$cle" && pacman-key --lsign-key "$fpr" ||
+    echo "ATTENTION : clé MOHD non importée : sudo pacman-key --add $cle && sudo pacman-key --lsign-key $fpr"
+}
+
 post_install() {
+  importer_cle
   masquer_minuteries
   systemctl enable docker.service mohd-demarrage.service
   /usr/bin/mohd-https-miroirs
   /usr/bin/mohd-os-release
+  # Ceux du dépôt à l'installation ne sont pas « nouveaux »
+  /usr/bin/mohd-composants vus || true
   # Paquet cachy-update déjà présent : le hook ne passera qu'à sa prochaine mise à jour
   local tray=/etc/xdg/autostart/arch-update-tray.desktop
   [[ ! -f $tray ]] || sed -i -e '/^Hidden=/d' -e '/^\[Desktop Entry\]/a Hidden=true' "$tray"
 }
 
 post_upgrade() {
+  importer_cle
   masquer_minuteries
   /usr/bin/mohd-https-miroirs
   /usr/bin/mohd-os-release

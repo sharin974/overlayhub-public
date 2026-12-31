@@ -1,7 +1,7 @@
 <script setup>
-// Thème par IA, sans clé : prompt à coller dans son IA, réponse recollée, aperçu, puis « Appliquer le thème »
-import { computed, watch } from 'vue';
-import { currentProject, live, run, busy, setTheme, aiPrompt, aiParse } from '../api.js';
+// Thème par IA, sans clé : prompt à coller dans son IA (ou envoyé à l'IA locale), réponse, aperçu, puis « Appliquer le thème »
+import { computed, ref, watch } from 'vue';
+import { currentProject, live, run, busy, setTheme, aiPrompt, aiParse, aiLocal, aiLocalGenerate } from '../api.js';
 import { BACKGROUNDS, previewColors, previewFonts, betaState, applicableTheme, draftFrom } from '../beta.js';
 import CopyButton from './CopyButton.vue';
 import BetaGenerateCard from './BetaGenerateCard.vue';
@@ -32,6 +32,21 @@ function read() {
     s.draft = draftFrom(result);
   }, 'ai:parse', (message) => { s.error = message; });
 }
+// IA locale : bouton seulement si le serveur l'annonce ; sinon le copier-coller reste seul
+const local = ref(false);
+aiLocal().then((r) => { local.value = r.disponible; }).catch(() => {});
+const generating = `ai:local:${currentProject.id}`;
+function generate() {
+  const [id, prompt, before] = [currentProject.id, s.prompt, s.answer];
+  s.error = '';
+  run(async () => {
+    const { reponse } = await aiLocalGenerate(prompt);
+    // Projet, prompt ou réponse changés pendant l'attente : la saisie de l'opérateur n'est pas écrasée
+    if (currentProject.id !== id || s.prompt !== prompt || s.answer !== before) return;
+    s.answer = reponse;
+    read();
+  }, generating, (message) => { s.error = message; });
+}
 // Seule écriture de l'onglet : la route du thème, annulable. Une fois par réponse : un second envoi
 // remplacerait « Annuler » par un retour au thème déjà appliqué
 async function apply() {
@@ -60,7 +75,11 @@ async function apply() {
         <label class="field">Prompt à coller dans votre IA
           <textarea :value="s.prompt" rows="8" readonly></textarea>
         </label>
-        <div class="row"><CopyButton :text="s.prompt" label="le prompt" /></div>
+        <div class="row wrap">
+          <CopyButton :text="s.prompt" label="le prompt" />
+          <button v-if="local" type="button" :disabled="busy(generating)" @click="generate">Générer avec l’IA locale</button>
+        </div>
+        <p v-if="local" class="muted" role="status">{{ busy(generating) ? 'L’IA locale génère la réponse (jusqu’à 5 minutes)…' : 'IA locale : à éviter pendant un direct, la carte graphique travaille.' }}</p>
       </template>
     </article>
 

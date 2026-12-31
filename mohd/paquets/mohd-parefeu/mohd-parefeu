@@ -15,13 +15,15 @@ for r in "${PRIVES[@]}"; do REGLES+=("-s $r -j RETURN"); done
 # Écrites comme « iptables -S » les rend, pour reconnaître une chaîne déjà en place
 REGLES+=("-m conntrack --ctstate DNAT -j REJECT --reject-with icmp-port-unreachable")
 
-# ouvrir tcp|udp port… : depuis le réseau local seulement (IPv6 : adresses locales, pour <nom>.local)
+# ouvrir tcp|udp port… (avec verbe="delete allow" : refermer) : depuis le réseau local seulement (IPv6 : adresses locales, pour <nom>.local)
 ouvrir() {
-  local proto="$1" port source
+  local proto="$1" port source action
+  read -ra action <<< "${verbe:-allow}"
   shift
   for port; do
     for source in "${PRIVES[@]}" fc00::/7 fe80::/10; do
-      ufw allow from "$source" to any port "$port" proto "$proto"
+      ufw "${action[@]}" from "$source" to any port "$port" proto "$proto" ||
+        [[ "${action[0]}" == delete ]] # retrait d'une règle absente : ne pas s'arrêter
     done
   done
 }
@@ -57,6 +59,17 @@ appliquer() {
   [[ ! -e "$ETC/composants.d/ontime" ]] || ouvrir tcp 4001
   [[ ! -e "$ETC/chrony.conf" ]] || ouvrir udp 123
   [[ ! -e "$NDI/ndi-discovery-server" ]] || ouvrir tcp 5959
+  # ufw garde ses règles : celles d'un composant retiré sont supprimées
+  local verbe=allow
+  [[ -e "$ETC/composants.d/syncthing" ]] || verbe="delete allow"
+  ouvrir tcp 22000
+  ouvrir udp 22000 21027
+  verbe=allow
+  # VPN : joignable depuis Internet (--hote) ; WireGuard ignore en silence tout paquet sans clé connue
+  [[ -e "$ETC/composants.d/wireguard" ]] || verbe="delete allow"
+  # shellcheck disable=SC2086
+  ufw $verbe 51820/udp || [[ "$verbe" != allow ]]
+  verbe=allow
   if command -v iperf3 > /dev/null; then
     ouvrir tcp 5201
     ouvrir udp 5201

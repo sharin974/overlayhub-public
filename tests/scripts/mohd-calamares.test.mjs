@@ -112,7 +112,7 @@ test('netinstall : fichier local seulement, composants MOHD, cachy-update retir�
     paquets: liste(b, 'packages'),
   }));
   const paquets = sous.map((s) => { assert.equal(s.paquets.length, 1, s.nom); return s.paquets[0]; });
-  assert.deepEqual(paquets, ['mohd-overlayhub', 'mohd-mdns', 'mohd-heure', 'mohd-parefeu', 'mohd-wifi', 'mohd-companion', 'mohd-ontime', 'mohd-ndi-discovery', 'obs-studio', 'mohd-debit', 'mohd-ia-beta']);
+  assert.deepEqual(paquets, ['mohd-overlayhub', 'mohd-mdns', 'mohd-heure', 'mohd-parefeu', 'mohd-wifi', 'mohd-companion', 'mohd-ontime', 'mohd-ndi-discovery', 'obs-studio', 'mohd-debit', 'mohd-syncthing', 'mohd-wireguard', 'mohd-ia-beta', 'mohd-ia-locale']);
   assert.deepEqual(sous.filter((s) => s.coche).map((s) => s.paquets[0]), ['mohd-overlayhub', 'mohd-mdns', 'mohd-heure', 'mohd-parefeu']);
   assert.deepEqual(sous.filter((s) => s.immuable).map((s) => s.paquets[0]), ['mohd-overlayhub']);
   assert.deepEqual(sous.filter((s) => !s.critique).map((s) => s.paquets[0]), ['obs-studio']);
@@ -192,6 +192,16 @@ test('mohd-cible fin : firewalld et systemd-timesyncd désactivés seulement si 
   const appels = c.lu('appels.txt');
   assert.ok(appels.includes(`systemctl --root=${c.racine} disable firewalld.service`), appels);
   assert.ok(appels.includes(`systemctl --root=${c.racine} disable systemd-timesyncd.service`), appels);
+});
+
+test('mohd-cible fin : Syncthing activé pour l\'utilisateur créé par l\'installateur', (t) => {
+  const c = cible(t);
+  writeFileSync(join(c.racine, 'etc/passwd'), 'root:x:0:0::/root:/bin/bash\nregie:x:1000:1000::/home/regie:/bin/bash\n');
+  assert.equal(c.lancer(['fin', c.racine]).status, 0);
+  assert.doesNotMatch(c.lu('appels.txt'), /syncthing@/);
+  c.installer('mohd-syncthing');
+  assert.equal(c.lancer(['fin', c.racine]).status, 0);
+  assert.ok(c.lu('appels.txt').includes(`systemctl --root=${c.racine} enable syncthing@regie.service`), c.lu('appels.txt'));
 });
 
 test('mohd-cible depot : dépôt absent du live → échec clair', (t) => {

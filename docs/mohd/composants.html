@@ -18,6 +18,7 @@
       <li><a href="telecharger.html">Télécharger</a></li>
       <li><a href="installer.html">Installer</a></li>
       <li><a href="composants.html" aria-current="page">Composants</a></li>
+      <li><a href="maintenir.html">Maintenir</a></li>
       <li><a href="https://mohd.makeyourclutch.re/guide/">Manuel d'utilisation</a></li>
     </ul>
   </nav>
@@ -26,6 +27,8 @@
 <main id="contenu">
   <h1>Composants</h1>
   <p class="chapeau">Les cases à cocher de l'installateur. OverlayHub, l'adresse .local, l'heure et le pare-feu sont cochés d'avance ; le reste est au choix.</p>
+  <h2 id="gestionnaire">Ajouter ou retirer après l'installation</h2>
+  <p><code>sudo mohd-composants</code> (ou le lanceur « Composants MOHD ») affiche les composants du dépôt MOHD à cocher : cocher installe, décocher retire. Les nouveaux sont marqués « Nouveau », ceux en test « Beta ». Il faut Internet. QLC+ et VDO.Ninja sont à venir par le dépôt, en Beta, sans réinstaller la machine.</p>
   <h2 id="overlayhub">OverlayHub</h2>
   <p>La régie d'habillage pour vMix, pilotée depuis le panel web. Toujours installé, avec ses images : il démarre même sans Internet. Voir le <a href="https://mohd.makeyourclutch.re/guide/">manuel</a>.</p>
   <h2 id="adresse">Adresse .local</h2>
@@ -72,8 +75,14 @@
   <p>Logiciel de diffusion et d'enregistrement, pour faire du PC un poste de régie. Retiré en fin d'installation si aucun bureau n'est installé.</p>
   <h2 id="debit">Tests de débit</h2>
   <p>Réseau local : <code>iperf3 -s</code> sur la machine MOHD, puis <code>iperf3 -c &lt;IP de la machine MOHD&gt;</code> depuis un autre PC. Connexion Internet : <code>speedtest-cli --secure</code>. Pas pendant un direct : le test occupe la connexion.</p>
+  <h2 id="syncthing">Syncthing</h2>
+  <p>Synchronise des dossiers (médias, enregistrements) entre machines, sans serveur extérieur. Son interface n'écoute que sur la machine : <code>http://127.0.0.1:8384</code>, à protéger par un mot de passe.</p>
+  <h2 id="wireguard">WireGuard</h2>
+  <p>VPN pour joindre la machine à distance. Rien n'est activé avant <code>sudo mohd-wireguard nouveau &lt;nom&gt; --hote &lt;adresse publique&gt;</code>, qui affiche un QR code. Redirigez le port UDP 51820 de la box vers la machine.</p>
   <h2 id="ia">Options IA (Beta)</h2>
   <p>Thème proposé par une IA et génération des fonds avec Magnific ; chaque membre saisit ensuite sa clé Magnific personnelle dans Mon compte. Fonctions en test, qui demandent Internet. Voir le <a href="https://mohd.makeyourclutch.re/guide/#beta-ia">manuel</a>.</p>
+  <h2 id="ia-locale">IA locale (Beta, carte NVIDIA)</h2>
+  <p>L'IA tourne sur la carte NVIDIA de la machine (Ollama) pour l'onglet Beta, sans clé. Après l'installation, hors direct : <code>sudo mohd-ia-locale preparer</code> (pilote et modèle, plusieurs Go). Il faut aussi « Options IA (Beta) ».</p>
 </main>
 
 <footer class="pied">

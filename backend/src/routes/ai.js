@@ -3,6 +3,8 @@
 import { config } from '../config.js';
 import { HttpError } from '../errors.js';
 import { loadProject } from '../access.js';
+import { requireUser } from '../auth.js';
+import { localAvailable, localGenerate } from '../ai/local.js';
 import { getProject } from '../state.js';
 import { db } from '../db/index.js';
 import { getKey } from '../ai/keys.js';
@@ -33,8 +35,31 @@ function readAnswer(text, projectId) {
   return result;
 }
 
+// Projets dont une génération locale est en cours : une seule à la fois par projet
+const generating = new Set();
+
 export async function aiRoutes(app) {
   const beta = { preHandler: [loadProject, aiEnabled] };
+
+  app.get('/api/ai/local', { preHandler: requireUser }, async () => {
+    const disponible = await localAvailable();
+    return { disponible, modele: disponible ? config.ollamaModel : null };
+  });
+
+  app.post('/api/projects/:pid/ai/local', beta, async (req) => {
+    const prompt = req.body?.prompt;
+    if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 20000) {
+      throw new HttpError(400, 'Prompt attendu : 20 000 caractères au maximum');
+    }
+    const pid = req.project.id;
+    if (generating.has(pid)) throw new HttpError(409, 'L\'IA locale génère déjà une réponse pour ce projet');
+    generating.add(pid);
+    try {
+      return { reponse: await localGenerate(prompt) };
+    } finally {
+      generating.delete(pid);
+    }
+  });
 
   app.post('/api/projects/:pid/ai/prompt', beta, async (req) => {
     const { id, type, style } = req.project;

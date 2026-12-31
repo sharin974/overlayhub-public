@@ -1,0 +1,29 @@
+# Modèle de composant MOHD : à copier, jamais compilé tel quel (voir LISEZMOI.md).
+# Partout, remplacez « modele » par le nom du composant (minuscules, chiffres, tirets).
+
+# Nom du paquet : toujours « mohd-<nom> »
+pkgname=mohd-modele
+# Version du composant ; à la publication, ne change rien d'autre
+pkgver=1.0.0
+# Ne jamais modifier à la main : la fabrication y met la date et l'heure, pour que pacman voie la mise à jour
+pkgrel=1
+# Une ligne : c'est le libellé affiché dans « sudo mohd-composants »
+pkgdesc="MOHD : <ce que fait le composant>"
+# Scripts et fichiers de configuration : valable sur toute architecture
+arch=('any')
+# mohd-composants = visible dans le gestionnaire ; puis exactement un de mohd-stable ou mohd-beta
+groups=('mohd-composants' 'mohd-stable')
+url='https://github.com/sharin974/overlayhub-public'
+license=('AGPL-3.0-or-later')
+# Paquets installés avec le composant (dépôts CachyOS, Arch ou MOHD) ; garder mohd-base
+depends=('mohd-base')
+# Messages et services à l'installation et au retrait ; supprimer la ligne et le fichier s'ils sont inutiles
+install=mohd-modele.install
+
+# Fichiers posés sur la machine ($pkgdir = racine) ; $startdir = le dossier de ce PKGBUILD
+package() {
+  # Trace du composant installé, lue par mohd-demarrage et mohd-parefeu
+  install -Dm644 /dev/null "$pkgdir/etc/mohd/composants.d/modele"
+  # Exemple, un script livré avec le composant :
+  # install -Dm755 "$startdir/mohd-modele" "$pkgdir/usr/bin/mohd-modele"
+}

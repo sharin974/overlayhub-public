@@ -49,7 +49,7 @@ test('routes de projet découvertes, toutes protégées par loadProject', () => 
     'PATCH /api/projects/:pid/teams/:id', 'PATCH /api/projects/:pid/screens/:kind', 'POST /api/projects/:pid/demo',
     'POST /api/projects/:pid/media/convert', 'GET /api/projects/:pid/jobs', 'DELETE /api/projects/:pid/jobs/:id',
     'PUT /api/projects/:pid/screens/:kind/media/:mediaId', 'DELETE /api/projects/:pid/media/:mediaId',
-    'POST /api/projects/:pid/ai/prompt', 'POST /api/projects/:pid/ai/parse',
+    'POST /api/projects/:pid/ai/prompt', 'POST /api/projects/:pid/ai/parse', 'POST /api/projects/:pid/ai/local',
     'POST /api/projects/:pid/ai/runs', 'GET /api/projects/:pid/ai/runs/current',
     'POST /api/projects/:pid/ai/runs/:id/apply', 'DELETE /api/projects/:pid/ai/runs/:id']) {
     assert.ok(seen.has(expected), `route attendue : ${expected}`);

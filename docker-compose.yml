@@ -1,8 +1,8 @@
 name: ${COMPOSE_PROJECT_NAME:-overlayhub}
 
 # Versions des images : épinglées dans .env (NODE_VERSION, NGINX_VERSION, DOZZLE_VERSION,
-# SOCKET_PROXY_VERSION, MEDIAMTX_VERSION, COMPANION_VERSION, ONTIME_VERSION). Mise à jour contrôlée par
-# scripts/update.sh. Companion et Ontime sont facultatifs : COMPOSE_PROFILES dans .env.
+# SOCKET_PROXY_VERSION, MEDIAMTX_VERSION, COMPANION_VERSION, ONTIME_VERSION, OLLAMA_VERSION). Mise à jour contrôlée par
+# scripts/update.sh. Companion, Ontime et Ollama sont facultatifs : COMPOSE_PROFILES dans .env.
 
 services:
   api:
@@ -31,6 +31,8 @@ services:
       MAX_VIDEO_SOURCE_MB: ${MAX_VIDEO_SOURCE_MB:-2048}
       AI_BETA: ${AI_BETA:-false}
       AI_SECRET: ${AI_SECRET:-}
+      OLLAMA_URL: ${OLLAMA_URL:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
       OVERLAYHUB_LIVE: ${OVERLAYHUB_LIVE:-false}
       MAGNIFIC_VIDEO_MODEL: ${MAGNIFIC_VIDEO_MODEL:-kling-o1-std}
       MAGNIFIC_VIDEO_SECONDS: ${MAGNIFIC_VIDEO_SECONDS:-5}
@@ -176,3 +178,19 @@ services:
       TZ: ${TZ:-Indian/Reunion}
     volumes:
       - ${DATA_DIR:-./data}/ontime:/data
+
+  # Facultatif (COMPOSE_PROFILES=ollama, carte NVIDIA et nvidia-container-toolkit) : IA locale de l'onglet Beta.
+  # Aucun port publié : seule l'api le joint (OLLAMA_URL=http://ollama:11434). Jamais pendant un direct.
+  ollama:
+    image: ollama/ollama:${OLLAMA_VERSION:-0.40.26}
+    profiles: [ollama]
+    restart: unless-stopped
+    volumes:
+      - ${DATA_DIR:-./data}/ollama:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

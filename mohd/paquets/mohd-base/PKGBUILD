@@ -5,13 +5,13 @@ pkgdesc="MOHD : démarrage, mise à jour et écran de connexion d'OverlayHub"
 arch=('any')
 url='https://github.com/sharin974/overlayhub-public'
 license=('AGPL-3.0-or-later')
-depends=('docker' 'docker-compose' 'git' 'jq' 'curl')
+depends=('docker' 'docker-compose' 'git' 'jq' 'curl' 'libnewt')
 install=mohd-base.install
 backup=('etc/conf.d/cachyos-rate-mirrors.env')
 
 package() {
   local f habillage="${MOHD_BRANDING:-$startdir/../../branding}"
-  for f in mohd-demarrage mohd-maj mohd-maj-systeme mohd-https-miroirs mohd-bienvenue mohd-os-release; do
+  for f in mohd-demarrage mohd-maj mohd-maj-systeme mohd-https-miroirs mohd-bienvenue mohd-os-release mohd-composants; do
     install -Dm755 "$startdir/$f" "$pkgdir/usr/bin/$f"
   done
   for f in mohd-demarrage.service mohd-maj-fond.service; do
@@ -22,6 +22,9 @@ package() {
   done
   install -Dm644 "$startdir/cachyos-rate-mirrors.env" "$pkgdir/etc/conf.d/cachyos-rate-mirrors.env"
   install -Dm644 "$startdir/mohd-session.desktop" "$pkgdir/etc/xdg/autostart/mohd-session.desktop"
+  install -Dm644 "$startdir/mohd-composants.desktop" "$pkgdir/usr/share/applications/mohd-composants.desktop"
+  # Clé publique du dépôt en ligne (cle-depot.sh exporter)
+  install -Dm644 "$startdir/mohd-depot.asc" "$pkgdir/usr/share/mohd/mohd-depot.asc"
   # Habillage
   for f in "$habillage"/polices/*.ttf; do install -Dm644 "$f" "$pkgdir/usr/share/fonts/mohd/${f##*/}"; done
   for f in "$habillage"/polices/OFL-*.txt; do install -Dm644 "$f" "$pkgdir/usr/share/licenses/mohd-base/${f##*/}"; done

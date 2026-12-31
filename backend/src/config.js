@@ -42,6 +42,10 @@ export function loadConfig(env) {
     edition: editionOf(env.OVERLAYHUB_MODE),
     // Fonctions IA en Beta : affichées seulement si AI_BETA=true
     aiBeta: env.AI_BETA === 'true',
+    // IA locale (Ollama) de l'onglet Beta ; vide : pas de bouton
+    ollamaUrl: (env.OLLAMA_URL || '').trim().replace(/\/+$/, ''),
+    ollamaModel: (env.OLLAMA_MODEL || '').trim(),
+    ollamaTimeoutMs: 300000,
     // Session d'essai (données effacées à l'extinction) : le panel affiche un bandeau
     live: env.OVERLAYHUB_LIVE === 'true',
     // Chiffre les clés API des membres : 64 caractères hexadécimaux, sinon considéré absent

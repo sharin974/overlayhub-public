@@ -1,0 +1,15 @@
+pkgname=mohd-wireguard
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MOHD : VPN WireGuard (accès à la machine à distance)"
+arch=('any')
+groups=('mohd-composants' 'mohd-stable')
+url='https://github.com/sharin974/overlayhub-public'
+license=('AGPL-3.0-or-later')
+depends=('wireguard-tools' 'qrencode' 'mohd-base')
+install=mohd-wireguard.install
+
+package() {
+  install -Dm755 "$startdir/mohd-wireguard" "$pkgdir/usr/bin/mohd-wireguard"
+  install -Dm644 /dev/null "$pkgdir/etc/mohd/composants.d/wireguard"
+}

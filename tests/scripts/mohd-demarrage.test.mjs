@@ -28,6 +28,7 @@ case "$1" in
   ls-remote) [ "\${GIT_CODE:-0}" = 0 ] || exit "$GIT_CODE"; printf '%b' "\${TAGS:-}" ;;
 esac`,
   systemctl: 'echo "systemctl $*" >> "$APPELS"',
+  'nvidia-smi': 'exit "${NVIDIA_CODE:-0}"',
   agetty: 'echo "agetty $*" >> "$APPELS"',
   uname: 'echo mohd',
   busctl: 'exit 1',
@@ -323,4 +324,17 @@ test('mot de passe non fourni par l\'installateur : témoin compte-genere au pre
   assert.ok(!temoin(repris));
   repris.ok('mohd-demarrage');
   assert.ok(!temoin(repris));
+});
+
+test('profil ollama : seulement si nvidia-smi répond ; sinon OverlayHub démarre sans lui', (t) => {
+  const m = machine(t);
+  for (const n of ['companion', 'ollama']) m.ecrire(`etc/composants.d/${n}`, '');
+  m.ok('mohd-demarrage');
+  assert.equal(m.valeur('COMPOSE_PROFILES'), 'companion,ollama');
+  for (const code of ['9', '127']) {   // pilote en panne, commande absente
+    const r = m.ok('mohd-demarrage', { NVIDIA_CODE: code });
+    assert.equal(m.valeur('COMPOSE_PROFILES'), 'companion');
+    assert.match(r.stderr, /IA locale non démarrée/);
+  }
+  assert.equal(m.appels().match(/^docker compose up /gm).length, 3);
 });

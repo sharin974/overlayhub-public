@@ -9,9 +9,9 @@ const compose = lire('docker-compose.yml');
 const services = Object.fromEntries(compose.split(/^services:\n/m)[1].split(/^ {2}(?=[\w-]+:$)/m).slice(1)
   .map((bloc) => [bloc.slice(0, bloc.indexOf(':')), bloc]));
 
-test('profils : companion et ontime seulement', () => {
+test('profils : companion, ollama et ontime seulement', () => {
   const profils = Object.entries(services).filter(([, b]) => /^ {4}profiles:/m.test(b)).map(([n]) => n);
-  assert.deepEqual(profils.sort(), ['companion', 'ontime']);
+  assert.deepEqual(profils.sort(), ['companion', 'ollama', 'ontime']);
   assert.match(services.companion, /profiles: \[companion\]/);
   assert.match(services.ontime, /profiles: \[ontime\]/);
 });
@@ -40,4 +40,14 @@ test('ports : Companion Satellite publié, interfaces réglables, pas de bus USB
     assert.match(env, new RegExp(`^${ligne}$`, 'm'));
   }
   assert.doesNotMatch(services.companion, /\/dev\/bus\/usb|device_cgroup_rules|^ {4}devices:/m);
+});
+
+test('ollama : sous profil, aucun port, carte NVIDIA réservée, version épinglée', () => {
+  const bloc = services.ollama;
+  assert.match(bloc, /profiles: \[ollama\]/);
+  assert.doesNotMatch(bloc, /^ {4}ports:/m);
+  assert.match(bloc, /driver: nvidia\n\s+count: all\n\s+capabilities: \[gpu\]/);
+  assert.ok(bloc.includes('${DATA_DIR:-./data}/ollama:/root/.ollama'));
+  const version = /^OLLAMA_VERSION=(\d[\d.]+)$/m.exec(lire('.env.example'))?.[1];
+  assert.ok(version && bloc.includes(`image: ollama/ollama:\${OLLAMA_VERSION:-${version}}`), 'version identique dans les deux fichiers');
 });

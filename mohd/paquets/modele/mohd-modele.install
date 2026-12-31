@@ -1,0 +1,20 @@
+# Exécuté par pacman, en root. Rien de lourd ici (pas de téléchargement) : une commande à part s'en charge.
+
+# Après l'installation : activer un service, dire quoi faire ensuite
+post_install() {
+  # systemctl enable --now <service>.service || echo "ATTENTION : <service> non démarré."
+  # Le pare-feu relit composants.d et ouvre les ports du composant
+  systemctl try-restart mohd-parefeu.service || true
+  echo "Composant modele installé."
+}
+
+# Avant le retrait : arrêter ce que post_install a démarré ; « || true » pour ne pas bloquer le retrait
+pre_remove() {
+  # systemctl disable --now <service>.service || true
+  :
+}
+
+# Le fichier composants.d a disparu : le pare-feu referme les ports
+post_remove() {
+  systemctl try-restart mohd-parefeu.service || true
+}

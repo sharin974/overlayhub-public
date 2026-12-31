@@ -1,0 +1,198 @@
+#!/usr/bin/env bash
+# Composants optionnels de MOHD : paquets du groupe pacman « mohd-composants » (dépôt mohd).
+#   mohd-composants                  menu à cocher (sudo)
+#   mohd-composants liste            nom, état, étiquette et description, séparés par des tabulations
+#   mohd-composants installer <nom>…   retirer <nom>…   maj (= pacman -Syu)   (sudo)
+#   mohd-composants nouveaux         nombre de composants jamais vus   ;   vus : les marquer tous vus (sudo)
+set -euo pipefail
+shopt -s inherit_errexit
+
+VAR="${MOHD_VAR:-/var/lib/mohd}"
+OH="${MOHD_OH:-/opt/overlayhub}"
+CONF="${MOHD_PACMAN_CONF:-/etc/pacman.conf}"
+BASE="${MOHD_SYNC:-/var/lib/pacman/sync}/mohd.db"
+JAMAIS="dépôt MOHD jamais synchronisé : connectez la machine à Internet puis sudo mohd-composants maj"
+# Gros téléchargements : confirmation avant installation
+LOURDS=(mohd-ia-locale)
+TITRE="Composants MOHD"
+
+comps=()
+declare -A installe=() etiquette=() nouveau=() description=()
+note=""
+
+exiger_root() {
+  [[ "$(id -u)" == 0 ]] || { echo "Droits insuffisants : lancez « sudo mohd-composants${1:+ $1} »." >&2; exit 1; }
+}
+
+# Seule la liste [mohd] est synchronisée : un « pacman -Sy » complet suivi d'une installation ferait une mise à
+# jour partielle du système
+rafraichir() {
+  local tmp
+  tmp="$(mktemp)"
+  awk '/^\[/ { garde = $0 == "[options]" || $0 == "[mohd]" } garde' "$CONF" > "$tmp"
+  if ! pacman --config "$tmp" -Sy > /dev/null 2>&1 && [[ -f "$BASE" ]]; then
+    note="dépôt MOHD injoignable : liste de la dernière mise à jour"
+    echo "$note" >&2
+  fi
+  rm -f "$tmp"
+}
+
+charger() {
+  local n cle valeur
+  mapfile -t comps < <(pacman -Sg mohd-composants 2> /dev/null | awk '{ print $2 }' | sort -u)
+  [[ ${#comps[@]} -gt 0 ]] || return 0
+  for n in "${comps[@]}"; do
+    etiquette[$n]=Stable
+    [[ -f "$VAR/composants-vus" ]] && grep -qxF "$n" "$VAR/composants-vus" || nouveau[$n]=1
+  done
+  while read -r _ n; do [[ -z "$n" ]] || etiquette[$n]=Beta; done < <(pacman -Sg mohd-beta 2> /dev/null || true)
+  while read -r n; do [[ -z "$n" ]] || installe[$n]=1; done < <(pacman -Qq)
+  n=""
+  while IFS=: read -r cle valeur; do
+    cle="${cle%% *}" valeur="${valeur# }"
+    case "$cle" in
+      Name) n="$valeur" ;;
+      Description) [[ -z "$n" ]] || description[$n]="$valeur" ;;
+    esac
+  done < <(LC_ALL=C pacman -Si "${comps[@]}" 2> /dev/null || true)
+}
+
+# Base absente : machine installée hors ligne, jamais synchronisée
+exiger_base() {
+  [[ -f "$BASE" ]] || { echo "$JAMAIS" >&2; exit "${1:-0}"; }
+}
+
+marquer_vus() {
+  [[ ${#comps[@]} -gt 0 ]] || return 0   # base pacman absente : ne pas oublier ce qui a été vu
+  mkdir -p "$VAR"
+  printf '%s\n' "${comps[@]}" > "$VAR/composants-vus"
+}
+
+connu() {
+  local n
+  for n in ${comps[@]+"${comps[@]}"}; do [[ "$n" != "$1" ]] || return 0; done
+  return 1
+}
+
+installer() {
+  local n voulus=()
+  for n; do
+    if [[ " ${LOURDS[*]} " == *" $n "* ]] &&
+      ! whiptail --title "$TITRE" --yesno "${n} : À faire hors direct : téléchargement de plusieurs Go. Installer maintenant ?" 10 70; then
+      echo "${n} : non installé."
+      continue
+    fi
+    voulus+=("$n")
+  done
+  [[ ${#voulus[@]} -gt 0 ]] || return 0
+  pacman -S --needed "${voulus[@]}" || {
+    echo "Installation impossible. Si un téléchargement a échoué, lancez d'abord « sudo mohd-composants maj »." >&2
+    return 1
+  }
+}
+
+retirer() {
+  local n
+  pacman -Rns "$@"
+  for n; do
+    # Le conteneur d'un profil Compose retiré continuerait de tourner
+    case "$n" in
+      mohd-companion | mohd-ontime)
+        (cd "$OH" && docker compose --profile "${n#mohd-}" rm -sf "${n#mohd-}") ||
+          echo "ATTENTION : conteneur ${n#mohd-} non arrêté." >&2
+        ;;
+    esac
+  done
+}
+
+appliquer_note() {
+  echo "Redémarrez la machine, hors direct, pour appliquer les changements."
+  ! command -v mohd-maj > /dev/null || mohd-maj ecran || true
+}
+
+menu() {
+  local n suffixe etat choix coches code=0 ajouts=() retraits=() cases=(maj "Tout mettre à jour (pacman -Syu)" OFF)
+  [[ ${#comps[@]} -gt 0 ]] || { echo "Aucun composant connu : vérifiez le réseau, puis « sudo mohd-composants maj »." >&2; exit 1; }
+  for n in "${comps[@]}"; do
+    suffixe="" etat=OFF
+    [[ "${etiquette[$n]}" != Beta ]] || suffixe+=" [Beta]"
+    [[ -z "${nouveau[$n]:-}" ]] || suffixe+=" [Nouveau]"
+    [[ -z "${installe[$n]:-}" ]] || etat=ON
+    cases+=("$n" "${description[$n]:-$n}$suffixe" "$etat")
+  done
+  # 78 colonnes : la console sans bureau n'en a que 80
+  choix="$(whiptail --title "$TITRE" --separate-output --checklist \
+    "Cocher installe, décocher retire (barre d'espace).${note:+ ($note)}" 22 78 14 "${cases[@]}" 3>&1 1>&2 2>&3)" || code=$?
+  # 0 = validé, 1 = annulé ; autre : le menu a pu ne jamais s'afficher, rien n'est marqué vu
+  if ((code > 1)); then
+    echo "Menu fermé ou impossible à afficher : rien n'a été changé (voir « mohd-composants liste »)." >&2
+    return 1
+  fi
+  marquer_vus
+  ((code == 0)) || return 0
+  coches=" ${choix//$'\n'/ } "
+  for n in "${comps[@]}"; do
+    if [[ "$coches" == *" $n "* ]]; then
+      [[ -n "${installe[$n]:-}" ]] || ajouts+=("$n")
+    else
+      [[ -z "${installe[$n]:-}" ]] || retraits+=("$n")
+    fi
+  done
+  [[ "$coches" != *" maj "* ]] || pacman -Syu
+  [[ ${#ajouts[@]} -eq 0 ]] || installer "${ajouts[@]}"
+  [[ ${#retraits[@]} -eq 0 ]] || retirer "${retraits[@]}"
+  if [[ ${#ajouts[@]} -gt 0 || ${#retraits[@]} -gt 0 ]]; then appliquer_note; else ! command -v mohd-maj > /dev/null || mohd-maj ecran || true; fi
+}
+
+action="${1:-menu}"
+[[ $# -eq 0 ]] || shift
+case "$action" in
+  liste)
+    [[ "$(id -u)" != 0 ]] || rafraichir
+    exiger_base
+    charger
+    for n in ${comps[@]+"${comps[@]}"}; do
+      etat=disponible
+      [[ -z "${installe[$n]:-}" ]] || etat=installé
+      printf '%s\t%s\t%s\t%s\n' "$n" "$etat" "${etiquette[$n]}${nouveau[$n]:+ Nouveau}" "${description[$n]:-}"
+    done
+    ;;
+  nouveaux)
+    [[ -f "$BASE" ]] || { echo 0; exit 0; }
+    charger
+    echo "${#nouveau[@]}"
+    ;;
+  vus)
+    exiger_root vus
+    charger
+    marquer_vus
+    ;;
+  menu)
+    exiger_root
+    rafraichir
+    exiger_base
+    charger
+    menu
+    ;;
+  installer | retirer)
+    exiger_root "$action <nom>"
+    [[ $# -gt 0 ]] || { echo "Usage : mohd-composants $action <nom>…" >&2; exit 1; }
+    [[ "$action" != installer ]] || rafraichir
+    [[ "$action" != installer ]] || exiger_base 1
+    charger
+    for n; do
+      connu "$n" || { echo "Composant inconnu : ${n} (voir « mohd-composants liste »)." >&2; exit 1; }
+    done
+    "$action" "$@"
+    appliquer_note
+    ;;
+  maj)
+    exiger_root maj
+    echo "ATTENTION : mise à jour de tout le système, jamais la veille d'un événement."
+    pacman -Syu
+    ;;
+  *)
+    echo "Usage : mohd-composants [liste|installer <nom>…|retirer <nom>…|maj|nouveaux|vus]" >&2
+    exit 1
+    ;;
+esac

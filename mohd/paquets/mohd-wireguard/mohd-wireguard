@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# VPN WireGuard de MOHD : la machine est le serveur (10.66.0.1), chaque appareil distant un client.
+#   sudo mohd-wireguard nouveau <nom> [--hote <adresse>]   créer un client et afficher son QR code
+#   sudo mohd-wireguard liste
+# --hote : adresse publique ou nom DNS de la box (UDP 51820 à rediriger vers cette machine).
+set -euo pipefail
+shopt -s inherit_errexit
+umask 077
+
+WG="${MOHD_WG:-/etc/wireguard}"
+CONF="$WG/wg0.conf"
+PORT=51820
+USAGE="Usage : mohd-wireguard nouveau <nom> [--hote <adresse>] | liste"
+
+erreur() { echo "$1" >&2; exit 1; }
+
+liste() {
+  local l
+  l="$([[ ! -f "$CONF" ]] || awk '/^# client: / { nom = $3 } /^AllowedIPs/ && nom { sub("/32", "", $3); print nom "\t" $3; nom = "" }' "$CONF")"
+  echo "${l:-Aucun client.}"
+}
+
+nouveau() {
+  local nom="${1:-}" hote="" n privee publique tmp
+  [[ "$nom" =~ ^[A-Za-z0-9_-]{1,32}$ ]] || erreur "Nom du client : 1 à 32 lettres, chiffres, « _ » ou « - ». $USAGE"
+  shift
+  if [[ $# -gt 0 ]]; then
+    [[ $# -eq 2 && "$1" == --hote ]] || erreur "$USAGE"
+    hote="$2"
+    [[ "$hote" =~ ^[A-Za-z0-9.:-]+$ && ! "$hote" =~ ^[^:]*:[^:]*$ ]] || erreur "Adresse refusée : nom ou IP, sans port."
+    [[ "$hote" != *:* ]] || hote="[$hote]"
+  else
+    hote="$(ip -4 -o addr show scope global | awk '$2 !~ /^(docker|br-|veth|wg)/ && !vu { split($4, a, "/"); print a[1]; vu = 1 }')"
+    [[ -n "$hote" ]] || erreur "Aucune adresse réseau : connectez la machine ou donnez --hote <adresse>."
+    echo "ATTENTION : adresse locale ${hote} : ce client ne marchera que sur le réseau local (voir --hote)." >&2
+  fi
+  [[ ! -e "$WG/clients/$nom.conf" ]] || erreur "Le client ${nom} existe déjà (${WG}/clients/${nom}.conf)."
+
+  mkdir -p "$WG/clients"
+  if [[ ! -f "$CONF" ]]; then
+    privee="$(wg genkey)"
+    printf '[Interface]\nAddress = 10.66.0.1/24\nListenPort = %s\nPrivateKey = %s\n' "$PORT" "$privee" > "$CONF.tmp"
+    mv "$CONF.tmp" "$CONF"
+  fi
+  publique="$(awk '$1 == "PrivateKey" { print $3; exit }' "$CONF" | wg pubkey)"
+  # Adresse suivante : après la plus haute déjà donnée
+  n="$(awk 'BEGIN { max = 1 } /^AllowedIPs/ && match($0, /10\.66\.0\.[0-9]+/) { v = substr($0, RSTART + 8, RLENGTH - 8) + 0; if (v > max) max = v } END { print max + 1 }' "$CONF")"
+  ((n <= 254)) || erreur "Plus d'adresse libre dans 10.66.0.0/24."
+
+  privee="$(wg genkey)"
+  printf '[Interface]\nPrivateKey = %s\nAddress = 10.66.0.%s/32\n\n[Peer]\nPublicKey = %s\nEndpoint = %s:%s\nAllowedIPs = 10.66.0.0/24\nPersistentKeepalive = 25\n' \
+    "$privee" "$n" "$publique" "$hote" "$PORT" > "$WG/clients/$nom.conf"
+  # Remplacement d'un coup : une coupure ne laisse pas la configuration du serveur à moitié écrite
+  tmp="$CONF.tmp"
+  cp "$CONF" "$tmp"
+  printf '\n# client: %s\n[Peer]\nPublicKey = %s\nAllowedIPs = 10.66.0.%s/32\n' "$nom" "$(wg pubkey <<< "$privee")" "$n" >> "$tmp"
+  chmod 600 "$tmp" "$WG/clients/$nom.conf"
+  mv "$tmp" "$CONF"
+
+  { systemctl enable wg-quick@wg0.service && systemctl reload-or-restart wg-quick@wg0.service; } ||
+    echo "ERREUR : VPN non démarré (journalctl -u wg-quick@wg0)." >&2
+
+  echo "Client ${nom} : 10.66.0.${n}, configuration ${WG}/clients/${nom}.conf"
+  # Le QR code contient la clé privée : à l'écran seulement, jamais dans un fichier ou un journal
+  if [[ -t 1 || -n "${MOHD_ECRAN:-}" ]]; then
+    qrencode -t ansiutf8 < "$WG/clients/$nom.conf"
+  else
+    echo "Sortie redirigée : QR code non affiché."
+  fi
+}
+
+case "${1:-}" in
+  nouveau | liste) ;;
+  *) erreur "$USAGE" ;;
+esac
+[[ "$(id -u)" == 0 ]] || erreur "Droits insuffisants : lancez « sudo mohd-wireguard $1 »."
+action="$1"
+shift
+"$action" "$@"

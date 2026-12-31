@@ -1,0 +1,16 @@
+post_install() {
+  systemctl try-restart mohd-parefeu.service || true
+  echo "Créer un client : sudo mohd-wireguard nouveau <nom> (rien n'est activé avant)."
+  [[ ! -e /etc/wireguard/wg0.conf ]] ||
+    echo "Configuration existante gardée ; la réactiver : sudo systemctl enable --now wg-quick@wg0"
+}
+
+pre_remove() {
+  systemctl disable --now wg-quick@wg0.service || true
+  echo "Clés et configurations gardées dans /etc/wireguard (à effacer à la main si besoin)."
+}
+
+# Le fichier composants.d a disparu : le pare-feu referme le port
+post_remove() {
+  systemctl try-restart mohd-parefeu.service || true
+}

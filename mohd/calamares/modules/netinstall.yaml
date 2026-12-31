@@ -70,11 +70,26 @@
         selected: false
         packages:
           - mohd-debit
+      - name: "Syncthing"
+        description: "Synchroniser des dossiers (médias, enregistrements) entre les machines, sans serveur extérieur."
+        selected: false
+        packages:
+          - mohd-syncthing
+      - name: "WireGuard"
+        description: "VPN pour joindre la machine à distance ; rien n'est activé avant la création d'un client."
+        selected: false
+        packages:
+          - mohd-wireguard
       - name: "Options IA (Beta)"
         description: "Thème proposé par une IA et génération des fonds avec Magnific ; clé Magnific personnelle à saisir ensuite dans Mon compte. Fonctions en test."
         selected: false
         packages:
           - mohd-ia-beta
+      - name: "IA locale (Beta, carte NVIDIA)"
+        description: "Ollama sur la carte NVIDIA de la machine, pour l'onglet Beta. Modèle de plusieurs Go à préparer ensuite, hors direct."
+        selected: false
+        packages:
+          - mohd-ia-locale
 - name: "CachyOS required (hidden)"
   description: "needed CachyOS packages"
   hidden: true

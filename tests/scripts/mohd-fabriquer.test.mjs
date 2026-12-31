@@ -18,7 +18,7 @@ const COMMIT = lire('mohd/CACHYOS_ISO_COMMIT').trim();
 function machine(t, faux) {
   const d = mkdtempSync(join(tmpdir(), 'mohd-iso-'));
   t.after(() => rmSync(d, { recursive: true, force: true }));
-  for (const s of ['bin', 'depot/mohd/paquets/mohd-a', 'depot/mohd/branding', 'depot/mohd/profil']) mkdirSync(join(d, s), { recursive: true });
+  for (const s of ['bin', 'depot/mohd/paquets/mohd-a', 'depot/mohd/paquets/mohd-base', 'depot/mohd/branding', 'depot/mohd/profil']) mkdirSync(join(d, s), { recursive: true });
   for (const f of ['fabriquer-iso.sh', 'interieur.sh', 'CACHYOS_ISO_COMMIT']) writeFileSync(join(d, 'depot/mohd', f), lire(`mohd/${f}`));
   for (const [nom, corps] of Object.entries(faux)) {
     writeFileSync(join(d, 'bin', nom), `#!/usr/bin/env bash\necho "${nom} $*" >> "$APPELS"\n${corps}\n`);
@@ -26,7 +26,7 @@ function machine(t, faux) {
   }
   const lancer = (commande, env = {}) => {
     const r = spawnSync(BASH, ['-c', `export PATH="$PWD/bin:$PATH" APPELS="$PWD/appels.txt"; ${commande}`], {
-      cwd: d, encoding: 'utf8', env: { ...process.env, ...env },
+      cwd: d, encoding: 'utf8', env: { ...process.env, MOHD_SANS_SIGNATURE: '1', ...env },   // signature : mohd-depot.test.mjs
     });
     const appels = existsSync(join(d, 'appels.txt')) ? readFileSync(join(d, 'appels.txt'), 'utf8') : '';
     return { ...r, appels, sortie: `${r.stdout}\n${r.stderr}` };
@@ -105,10 +105,16 @@ test('fabriquer-iso.sh : les images en service retrouvent leur tag, succès comm
     const r = fabriquer(t, undefined, env);
     assert.equal(r.status, Object.keys(env).length, r.sortie);
     const tags = r.appels.split('\n').filter((l) => l.startsWith('docker tag '));
-    assert.deepEqual(tags, ['docker tag sha256:dozzle amir20/dozzle:v1', 'docker tag sha256:api overlayhub-api'], r.appels);
-    // IDs lus avant la construction, tags remis après le dernier « save »
-    assert.ok(r.appels.indexOf('image inspect') < r.appels.indexOf(' build --pull'), r.appels);
-    assert.ok(r.appels.indexOf('docker tag ') > r.appels.lastIndexOf('docker save '), r.appels);
+    assert.deepEqual(tags, [
+      'docker tag amir20/dozzle:v1 mohd-sauvegarde/amir20_dozzle_v1:avant',
+      'docker tag overlayhub-api mohd-sauvegarde/overlayhub-api:avant',
+      'docker tag mohd-sauvegarde/amir20_dozzle_v1:avant amir20/dozzle:v1',
+      'docker tag mohd-sauvegarde/overlayhub-api:avant overlayhub-api',
+    ], r.appels);
+    assert.match(r.appels, /docker image rm mohd-sauvegarde\/overlayhub-api:avant/);
+    // Copies faites avant la construction, tags remis après le dernier « save »
+    assert.ok(r.appels.indexOf('mohd-sauvegarde/overlayhub-api:avant\n') < r.appels.indexOf(' build --pull'), r.appels);
+    assert.ok(r.appels.indexOf('docker tag mohd-sauvegarde') > r.appels.lastIndexOf('docker save '), r.appels);
   }
 });
 
@@ -150,6 +156,8 @@ test('interieur.sh : bash -n, commit figé, ordre des étapes, miroirs HTTPS, IS
   assert.equal(spawnSync(BASH, ['-n', join(RACINE, 'mohd/interieur.sh')]).status, 0);
   const m = machine(t, CONTENEUR);
   for (const s of ['etc/pacman.d', 'sortie', 'travail/sources/images']) mkdirSync(join(m.d, s), { recursive: true });
+  mkdirSync(join(m.d, 'depot/mohd/paquets/modele'));   // modèle à copier : jamais compilé
+  for (const p of ['mohd-a', 'mohd-base', 'modele']) writeFileSync(join(m.d, `depot/mohd/paquets/${p}/PKGBUILD`), 'pkgrel=1\n');
   writeFileSync(join(m.d, 'etc/pacman.conf'), '[options]\n[core]\nInclude = x\n');
   writeFileSync(join(m.d, 'etc/pacman.d/mirrorlist'), 'Server = http://a/\nServer = https://b/\n');
   writeFileSync(join(m.d, 'depot/mohd/profil/appliquer.sh'), 'echo "appliquer $1 $2" >> "$APPELS"\n');
@@ -160,6 +168,7 @@ test('interieur.sh : bash -n, commit figé, ordre des étapes, miroirs HTTPS, IS
   assert.match(r.appels, new RegExp(`git -C \\S+/iso checkout --quiet ${COMMIT}`));
   assert.match(r.appels, /git clone --quiet https:\/\/github\.com\/CachyOS\/CachyOS-Live-ISO\.git/);
   assert.match(r.appels, /makepkg-env depot sources \S+\/mohd\/paquets\/mohd-a/);
+  assert.doesNotMatch(r.appels, /paquets\/modele/);
   const etapes = ['pacman-key --recv-keys', 'pacman -Syu', 'makepkg -d', 'repo-add ', 'git clone', 'appliquer ', 'prepare_profile desktop', 'modify_mkarchiso', 'mkarchiso -v', 'chown 1000:1000'];
   const rangs = etapes.map((e) => r.appels.indexOf(`\n${e}`));
   assert.ok(rangs.every((x, i) => x >= 0 && (i === 0 || x > rangs[i - 1])), `${etapes}\n${rangs}\n${r.appels}`);

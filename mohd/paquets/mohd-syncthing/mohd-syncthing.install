@@ -1,0 +1,28 @@
+# shortcut: un seul utilisateur (uid 1000, celui créé par l'installateur) ; les autres activent le service eux-mêmes
+_utilisateur() {
+  awk -F: '$3 == 1000 { print $1; exit }' "${MOHD_PASSWD:-/etc/passwd}"
+}
+
+post_install() {
+  local u
+  u="$(_utilisateur)"
+  # Pendant l'installation de MOHD l'utilisateur n'existe pas encore : mohd-cible active le service à la fin
+  if [[ -n "$u" ]]; then
+    systemctl enable --now "syncthing@$u.service" ||
+      echo "ATTENTION : Syncthing non démarré (sudo systemctl enable --now syncthing@$u)."
+  fi
+  systemctl try-restart mohd-parefeu.service || true
+  echo "Interface de Syncthing sur cette machine : http://127.0.0.1:8384 (protégez-la par un mot de passe)."
+  echo "Depuis un autre poste : ssh -L 8384:127.0.0.1:8384 <utilisateur>@<machine>.local"
+}
+
+pre_remove() {
+  local u
+  u="$(_utilisateur)"
+  [[ -z "$u" ]] || systemctl disable --now "syncthing@$u.service" || true
+}
+
+# Le fichier composants.d a disparu : le pare-feu referme les ports
+post_remove() {
+  systemctl try-restart mohd-parefeu.service || true
+}

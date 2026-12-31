@@ -85,7 +85,14 @@ done
 
 completer_env
 composants=()
-for f in "$ETC"/composants.d/*; do composants+=("${f##*/}"); done
+for f in "$ETC"/composants.d/*; do
+  # Sans carte ou pilote NVIDIA, le conteneur ollama ferait échouer « docker compose up » pour tout OverlayHub
+  if [[ "${f##*/}" == ollama ]] && ! nvidia-smi > /dev/null 2>&1; then
+    echo "IA locale non démarrée : nvidia-smi échoue (carte ou pilote NVIDIA)." >&2
+    continue
+  fi
+  composants+=("${f##*/}")
+done
 poser COMPOSE_PROFILES "$(IFS=,; echo "${composants[*]-}")"
 if [[ -e "$ETC/ia-beta" ]]; then poser AI_BETA true; else poser AI_BETA false; fi
 if ((live)); then

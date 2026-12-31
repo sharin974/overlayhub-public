@@ -103,3 +103,16 @@ test('Magnific : qui peut générer, abandonner, et mention pour les autres', ()
   assert.match(otherMemberNote(run('ready'), 2), /abandonner, pas l’appliquer/);
   assert.match(otherMemberNote(run('video'), 2), /lecture seule/);
 });
+
+test('IA locale : bouton si disponible, réponse remplie puis aperçu, sans écriture', () => {
+  const vue = lire('components/BetaAiCard.vue');
+  assert.match(vue, /v-if="local"[^>]*@click="generate">Générer avec l’IA locale</);
+  assert.match(vue, /s\.answer = reponse;\s*read\(\);/);
+  // Délai du panel plus long que celui de l'api (5 min), sinon abandon au bout de 15 s
+  assert.match(lire('api.js'), /projectUrl\('\/ai\/local'\), \{ prompt \}, session\.token, \{ timeoutMs: 310_000 \}/);
+  // Et nginx de même (60 s par défaut)
+  const nginx = readFileSync(new URL('../../nginx/nginx.conf', import.meta.url), 'utf8');
+  assert.match(nginx, /\/ai\/local\$ \{\s*proxy_read_timeout 6m;/);
+  const compose = readFileSync(new URL('../../docker-compose.yml', import.meta.url), 'utf8');
+  for (const v of ['OLLAMA_URL', 'OLLAMA_MODEL']) assert.ok(compose.includes(`${v}: \${${v}:-}`), v);
+});

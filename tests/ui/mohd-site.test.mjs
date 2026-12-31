@@ -5,7 +5,7 @@ import { readFileSync, existsSync } from 'node:fs';
 
 const RACINE = new URL('../../', import.meta.url);
 const lire = (chemin) => readFileSync(new URL(chemin, RACINE), 'utf8');
-const PAGES = ['index.html', 'telecharger.html', 'installer.html', 'composants.html'];
+const PAGES = ['index.html', 'telecharger.html', 'installer.html', 'composants.html', 'maintenir.html'];
 // Seuls sites externes vers lesquels une page peut renvoyer (manuel, téléchargements et documentation NDI).
 // Le manuel complet (docs/guide) est copié avec le site MOHD sur le LXC, sous /guide/.
 const MANUEL = 'https://mohd.makeyourclutch.re/guide/';
@@ -20,6 +20,7 @@ test('site MOHD : pages sans script ni ressource externe, liées à mohd.css et 
     assert.match(html, /<html lang="fr">/, nom);
     assert.doesNotMatch(html, /<script|\son[a-z]+=|javascript:|\sstyle=|<style|<iframe/i, nom);
     assert.match(html, /<link rel="stylesheet" href="mohd\.css">/, nom);
+    assert.match(html, /<a href="maintenir\.html"( aria-current="page")?>Maintenir<\/a>/, nom);
     assert.match(html, new RegExp(`<a href="${MANUEL}">Manuel d'utilisation</a>`), nom);
     assert.doesNotMatch(html, /\.\.\/guide/, nom);
     for (const [, url] of html.matchAll(/\s(?:src|srcset)="([^"]+)"/g)) assert.doesNotMatch(url, /^([a-z]+:)?\/\//i, url);
@@ -93,7 +94,32 @@ test('composants : chaque composant de l\'installateur, et le NDI', () => {
     'sudo mohd-ndi', 'NDI Access Manager', '5959', 'VLAN']) assert.ok(t.includes(attendu), attendu);
 });
 
+test('maintenir : sept sections, commandes identiques à MAINTENANCE.md', () => {
+  const md = lire('mohd/MAINTENANCE.md').replaceAll('\r\n', '\n');
+  const html = page('maintenir.html').replaceAll('\r\n', '\n');
+  const clair = (s) => s.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
+  const titres = [...md.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+  assert.deepEqual(titres.map((t) => t.slice(0, 2)), ['1.', '2.', '3.', '4.', '5.', '6.', '7.']);
+  assert.deepEqual([...html.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((m) => clair(m[1])), titres);
+  const blocs = [...md.matchAll(/^```\w*\n([\s\S]*?)\n```$/gm)].map((m) => m[1]);
+  assert.deepEqual([...html.matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g)].map((m) => clair(m[1])), blocs);
+  for (const attendu of ['publier-mohd.sh', '--depot-seul', 'cle-depot.sh', 'mohd-composants', 'makepkg -si', 'mohd-publie',
+    'miroir-serveur', 'QLC+', 'VDO.Ninja', 'mohd-syncthing']) {
+    assert.ok(md.includes(attendu), attendu);
+    assert.ok(clair(html).includes(attendu), attendu);
+  }
+});
+
+test('composants : gestionnaire, composants à venir', () => {
+  const t = texte(page('composants.html'));
+  for (const attendu of ['Syncthing', 'WireGuard', 'IA locale', 'sudo mohd-composants', 'QLC+', 'VDO.Ninja', 'à venir par le dépôt']) {
+    assert.ok(t.includes(attendu), attendu);
+  }
+  assert.match(texte(page('installer.html')), /sudo mohd-composants/);
+});
+
 test('livret et README : renvois vers MOHD', () => {
   assert.match(lire('docs/guide/index.html'), /href="https:\/\/mohd\.makeyourclutch\.re\/"/);
   assert.match(lire('README.md'), /mohd\/fabriquer-iso\.sh <tag>/);
+  assert.match(lire('README.md'), /\]\(mohd\/MAINTENANCE\.md\)/);
 });

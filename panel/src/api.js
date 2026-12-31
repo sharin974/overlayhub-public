@@ -236,6 +236,9 @@ export function setTheme(patch, label = 'Thème') {
 // Thème par IA (onglet Beta) : le serveur fabrique le prompt et lit la réponse, sans rien écrire
 export const aiPrompt = (pitch, mood) => request('POST', projectUrl('/ai/prompt'), { pitch, mood });
 export const aiParse = (text) => request('POST', projectUrl('/ai/parse'), { text });
+// IA locale (Ollama) : la génération prend jusqu'à 5 min côté api
+export const aiLocal = () => request('GET', '/api/ai/local');
+export const aiLocalGenerate = (prompt) => request('POST', projectUrl('/ai/local'), { prompt }, session.token, { timeoutMs: 310_000 });
 // Génération des fonds avec Magnific
 export const aiCurrentRun = () => request('GET', projectUrl('/ai/runs/current'));
 export const aiStartRun = (body) => request('POST', projectUrl('/ai/runs'), body);

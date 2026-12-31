@@ -136,6 +136,9 @@ FIN
   [[ ! -s "$ETC/maj-echec" ]] ||
     echo "<p class=\"alerte\" role=\"alert\">Mise à jour vers $(html "$(< "$ETC/maj-echec")") échouée. Détails et commandes de retour : <code>journalctl -u mohd-maj-fond</code></p>"
   ((!live)) || echo '<p class="alerte" role="alert">Session d'\''essai : tout disparaît à l'\''extinction. Pensez à Exporter vos projets.</p>'
+  local n
+  n="$(mohd-composants nouveaux 2> /dev/null)" || n=0
+  [[ "${n:-0}" == 0 ]] || echo "<p class=\"alerte\">Nouveaux composants MOHD : $(html "$n"). Pour les voir : <code>sudo mohd-composants</code></p>"
   echo '<h2>Ouvrir le panel</h2>'
   echo '<p>Sur cette machine : <a href="http://localhost">http://localhost</a></p>'
   echo "<p>Depuis le réseau local : <a href=\"http://${nom}.local\">http://${nom}.local</a></p>"

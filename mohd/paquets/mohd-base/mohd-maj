@@ -60,6 +60,13 @@ FIN
     echo "Mise à jour vers $(< "$ETC/maj-echec") ÉCHOUÉE. Détails et commandes de retour :"
     echo "  journalctl -u mohd-maj-fond"
   fi
+  local n
+  n="$(mohd-composants nouveaux 2> /dev/null)" || n=0
+  case "$n" in
+    0 | '') ;;
+    1) echo "1 nouveau composant : sudo mohd-composants" ;;
+    *) echo "$n nouveaux composants : sudo mohd-composants" ;;
+  esac
   # Contrat : « mohd-wifi etat » sort en 0 seulement si le point d'accès est actif, et dit quoi afficher
   if command -v mohd-wifi > /dev/null && wifi="$(mohd-wifi etat 2> /dev/null)"; then
     head -n 3 <<< "$wifi"

@@ -59,6 +59,11 @@ test('page : autonome, charte, adresses, identifiant et services, sans mot de pa
   assert.ok(!page.includes('172.17.0.1'));
   assert.ok(!page.includes('w0rd') && !r.sortie.includes('w0rd'));
   assert.ok(!page.includes("Session d'essai"));
+  assert.ok(!page.includes('mohd-composants'));
+  writeFileSync(join(m.d, 'bin/mohd-composants'), '#!/usr/bin/env bash\necho 2\n');
+  chmodSync(join(m.d, 'bin/mohd-composants'), 0o755);
+  m.ok();
+  assert.match(m.fichier('run/bienvenue.html'), /Nouveaux composants MOHD : 2\. Pour les voir : <code>sudo mohd-composants<\/code>/);
 });
 
 test('--live : avertissement, mot de passe échappé, lanceur', (t) => {

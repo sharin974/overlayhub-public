@@ -1,0 +1,7 @@
+post_install() {
+  echo "IA locale : lancez « sudo mohd-ia-locale preparer » hors direct (téléchargement de plusieurs Go)."
+}
+
+pre_remove() {
+  mohd-ia-locale retirer || echo "ATTENTION : IA locale non désactivée (conteneur ollama, /opt/overlayhub/.env)." >&2
+}

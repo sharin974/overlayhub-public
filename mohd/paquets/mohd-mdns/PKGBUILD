@@ -3,6 +3,7 @@ pkgver=1.0.0
 pkgrel=1
 pkgdesc="MOHD : adresse <nom>.local (Avahi)"
 arch=('any')
+groups=('mohd-composants' 'mohd-stable')
 url='https://github.com/sharin974/overlayhub-public'
 license=('AGPL-3.0-or-later')
 depends=('avahi' 'nss-mdns')

@@ -1,0 +1,4 @@
+# Sans cela le point d'accès (autoconnect) continuerait d'émettre, sans mohd-wifi pour l'arrêter
+pre_remove() {
+  nmcli connection delete mohd-wifi || true
+}

@@ -3,6 +3,7 @@ pkgver=1.0.0
 pkgrel=1
 pkgdesc="MOHD : NDI Discovery Server (NDI SDK à télécharger soi-même)"
 arch=('any')
+groups=('mohd-composants' 'mohd-stable')
 url='https://github.com/sharin974/overlayhub-public'
 license=('AGPL-3.0-or-later')
 install=mohd-ndi-discovery.install
